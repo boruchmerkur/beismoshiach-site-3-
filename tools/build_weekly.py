@@ -1573,12 +1573,27 @@ def _em(s):
 # Put up 26 November 2026, Thanksgiving Day, at his request, to stand "until a
 # few days after Thanksgiving".
 #
-# Comes down at the run of Sunday 29 November 2026.
+# Added 27 November 2026, erev Shabbos Vayishlach, also at his suggestion: Gal
+# Einai's video on Yaakov, Lavan and Eisav, which belongs to this week's sidra.
+# The title is ours, drawn from the video's own caption. It sits in the same
+# row; "ratio" is the video's own shape, and the columns are cut in proportion
+# to it so players of different shapes stand at one height.
+#
+# Comes down at the run of Sunday 29 November 2026 — both videos: the first has
+# had its few days and the second is for a Shabbos that will have passed.
 REEL = {
-    "kicker": "Thanksgiving",
-    "title": "What the Rebbe taught about Thanksgiving",
-    "by": "R’ Mendel Duchman",
-    "href": "https://www.facebook.com/reel/2433892713686096",
+    "videos": [
+        {"kicker": "Thanksgiving",
+         "title": "What the Rebbe taught about Thanksgiving",
+         "by": "R’ Mendel Duchman",
+         "href": "https://www.facebook.com/reel/2433892713686096",
+         "ratio": (4, 3)},
+        {"kicker": "Parshas Vayishlach",
+         "title": "Yaakov between the white of Lavan and the red of Eisav",
+         "by": "Gal Einai",
+         "href": "https://www.facebook.com/reel/1839956087043437",
+         "ratio": (9, 16)},
+    ],
     "more_kicker": "On giving thanks, from the archive",
     "more": ["to-give-thanks", "thanking-for-the-good",
              "ultimate-gratitude-and-joy", "truly-grateful-for-lifes-challenges"],
@@ -1597,25 +1612,34 @@ def reel_html():
     if not REEL:
         return ""
     from urllib.parse import quote
-    src = ("https://www.facebook.com/plugins/video.php?href=%s&show_text=false&width=640"
-           % quote(REEL["href"], safe=""))
+    figs, cols = [], []
+    for v in REEL.get("videos", []):
+        w, h = v.get("ratio", (16, 9))
+        src = ("https://www.facebook.com/plugins/video.php?href=%s&show_text=false&width=640"
+               % quote(v["href"], safe=""))
+        cols.append("%.4ffr" % (float(w) / h))
+        figs.append(
+            '    <figure class="reel-f{tall}"><div class="reel-v" style="aspect-ratio:{w}/{h}">'
+            '<iframe src="{src}" title="{ti}" scrolling="no" '
+            'allow="encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe></div>'
+            '<figcaption><p class="kick">{k}</p><h2>{ti}</h2>'
+            '<p class="meta"><a href="{hr}" target="_blank" rel="noopener">{by} · on Facebook</a></p>'
+            '</figcaption></figure>\n'.format(
+                tall=" tall" if h > w else "", w=w, h=h, src=esc(src), ti=esc(v["title"]),
+                k=esc(v.get("kicker", "Video")), hr=esc(v["href"]), by=esc(v.get("by", ""))))
+    if not figs:
+        return ""
     items = "".join(
         '<li><a href="articles/%s.html">%s</a>%s</li>' % (
             a["s"], esc(a["t"]),
             '<span class="by">%s</span>' % esc(a["a"]) if a.get("a") else "")
         for a in reel_more())
-    more = ('<p class="kick">%s</p><ul class="reel-more">%s</ul>'
+    more = ('    <div class="reel-t"><p class="kick">%s</p><ul class="reel-more">%s</ul></div>\n'
             % (esc(REEL.get("more_kicker", "From the archive")), items)) if items else ""
-    return (
-        '  <section class="reel">\n'
-        '    <div class="reel-v"><iframe src="{src}" title="{ti}" scrolling="no" '
-        'allow="encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe></div>\n'
-        '    <div class="reel-t"><p class="kick">{k}</p><h2>{ti}</h2>'
-        '<p class="meta"><a href="{h}" target="_blank" rel="noopener">{by} · on Facebook</a></p>'
-        '{more}</div>\n'
-        '  </section>\n'
-    ).format(src=esc(src), ti=esc(REEL["title"]), k=esc(REEL.get("kicker", "Video")),
-             h=esc(REEL["href"]), by=esc(REEL.get("by", "")), more=more)
+    if more:
+        cols.append("minmax(13rem,.7fr)")
+    return ('  <section class="reel" style="--cols:%s">\n%s%s  </section>\n'
+            % (" ".join(cols), "".join(figs), more))
 
 def _feature_open(f):
     m = SLUG_HREF.match(f["href"])
@@ -2095,13 +2119,15 @@ LANDING = r"""<!DOCTYPE html><html lang="en"><head>
   .feature:hover h2{color:var(--royal)}
   .feature .dek{margin-bottom:.7rem}
   .feature.type{grid-template-columns:1fr 1fr;align-items:start}
-  .reel{display:grid;grid-template-columns:1.2fr .8fr;gap:clamp(1.2rem,3vw,2.4rem);align-items:start;
+  .reel{display:grid;grid-template-columns:var(--cols,1.2fr .8fr);gap:clamp(1.1rem,2.4vw,2rem);align-items:start;
         padding-bottom:1.5rem;margin-bottom:1.5rem;border-bottom:1px solid var(--rule)}
+  .reel-f{margin:0;min-width:0}
+  .reel-f figcaption{margin-top:.8rem}
+  .reel .kick{margin-top:0;margin-bottom:.6rem}
   .reel-v{position:relative;aspect-ratio:4/3;background:#0a0a0b;border-radius:3px;overflow:hidden}
   .reel-v iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-  .reel h2{font-family:var(--display);font-weight:700;font-size:clamp(1.5rem,2.6vw,2.2rem);
-        line-height:1.12;letter-spacing:-.01em;margin:0 0 .5rem;color:var(--ink)}
-  .reel .meta{margin-bottom:1.3rem}
+  .reel h2{font-family:var(--display);font-weight:700;font-size:clamp(1.15rem,1.7vw,1.5rem);
+        line-height:1.15;letter-spacing:-.01em;margin:0 0 .4rem;color:var(--ink)}
   .reel .meta a{color:inherit}
   .reel-more{list-style:none;margin:0;padding:0}
   .reel-more li{padding:.6rem 0;border-bottom:1px solid var(--rule)}
@@ -2111,7 +2137,7 @@ LANDING = r"""<!DOCTYPE html><html lang="en"><head>
   .reel-more a:hover{color:var(--royal)}
   .reel-more .by{display:block;margin-top:.2rem;font-family:var(--mono);font-size:.7rem;
         letter-spacing:.04em;color:var(--ink-soft)}
-  @media(max-width:820px){.reel{grid-template-columns:1fr}}
+  @media(max-width:820px){.reel{grid-template-columns:1fr}.reel-f.tall .reel-v{max-width:13rem}}
   .feature .feat-open{margin:0;font-family:var(--display);font-size:1.18rem;line-height:1.5;
     color:var(--ink);border-left:2px solid var(--royal);padding-left:1.1rem}
   @media(max-width:820px){.feature.type{grid-template-columns:1fr}}
