@@ -1616,22 +1616,24 @@ def _em(s):
 # Comes down at the run of Sunday 29 November 2026 — both videos: the first has
 # had its few days and the second is for a Shabbos that will have passed.
 #
-# Came down on Motzaei Shabbos, 28 November 2026, a run early, at his word:
-# Yud-Tes Kislev begins tonight and leads the page. The Vayishlach video was
-# built and never published. Kept below for the shape of an entry.
-REEL = None
-_REEL_THANKSGIVING_5787 = {
+# Motzaei Shabbos, 28 November 2026: "19 Kislev comes before Thanksgiving."
+# The band no longer heads the page; it sits under the week's lead, which is
+# Yud-Tes Kislev from tonight. I had taken it down, which is not what he said;
+# it is back, in second place. The Vayishlach video is out: it was built for a
+# Shabbos that passed before it was published. Its entry, for the shape of one:
+#   {"kicker": "Parshas Vayishlach",
+#    "title": "Yaakov between the white of Lavan and the red of Eisav",
+#    "by": "Gal Einai",
+#    "href": "https://www.facebook.com/reel/1839956087043437", "ratio": (9, 16)}
+#
+# Still comes down at the run of Sunday 29 November 2026, the date he confirmed.
+REEL = {
     "videos": [
         {"kicker": "Thanksgiving",
          "title": "What the Rebbe taught about Thanksgiving",
          "by": "R’ Mendel Duchman",
          "href": "https://www.facebook.com/reel/2433892713686096",
          "ratio": (4, 3)},
-        {"kicker": "Parshas Vayishlach",
-         "title": "Yaakov between the white of Lavan and the red of Eisav",
-         "by": "Gal Einai",
-         "href": "https://www.facebook.com/reel/1839956087043437",
-         "ratio": (9, 16)},
     ],
     "more_kicker": "On giving thanks, from the archive",
     "more": ["to-give-thanks", "thanking-for-the-good",
@@ -1676,7 +1678,7 @@ def reel_html():
     more = ('    <div class="reel-t"><p class="kick">%s</p><ul class="reel-more">%s</ul></div>\n'
             % (esc(REEL.get("more_kicker", "From the archive")), items)) if items else ""
     if more:
-        cols.append("minmax(13rem,.7fr)")
+        cols.append("minmax(13rem,%sfr)" % (".7" if len(figs) > 1 else "1.1"))
     return ('  <section class="reel" style="--cols:%s">\n%s%s  </section>\n'
             % (" ".join(cols), "".join(figs), more))
 
@@ -2163,7 +2165,7 @@ LANDING = r"""<!DOCTYPE html><html lang="en"><head>
   .feature .dek{margin-bottom:.7rem}
   .feature.type{grid-template-columns:1fr 1fr;align-items:start}
   .reel{display:grid;grid-template-columns:var(--cols,1.2fr .8fr);gap:clamp(1.1rem,2.4vw,2rem);align-items:start;
-        padding-bottom:1.5rem;margin-bottom:1.5rem;border-bottom:1px solid var(--rule)}
+        padding-bottom:1.5rem;margin:1.5rem 0;border-bottom:1px solid var(--rule)}
   .reel-f{margin:0;min-width:0}
   .reel-f figcaption{margin-top:.8rem}
   .reel .kick{margin-top:0;margin-bottom:.6rem}
@@ -2248,11 +2250,11 @@ LANDING = r"""<!DOCTYPE html><html lang="en"><head>
 </div></header>
 <main class="wk" data-week="{{WEEK}}" data-pinned="{{PINNED}}">
 {{MEMORIAL}}
-{{REEL}}  <div class="top{{SPLIT}}"><div class="top-a">
+  <div class="top{{SPLIT}}"><div class="top-a">
   <p class="kick" id="kick">This week · {{KICKER}}</p>
   <div id="lead">{{LEAD}}</div>
   </div>{{SPOTLIGHT}}</div>
-{{FEATURE}}
+{{REEL}}{{FEATURE}}
 {{NOW}}
   <p class="kick">More for this week</p>
   <div class="row reveal" id="cards">{{CARDS}}</div>
