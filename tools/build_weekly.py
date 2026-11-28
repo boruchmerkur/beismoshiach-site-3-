@@ -1198,7 +1198,33 @@ MEMORIAL = {
 #
 # Came down at the run of 22 November 2026 (page for Shabbos Vayishlach,
 # 18 Kislev); kept below for the shape of an entry.
-FEATURE = None
+# Yud-Tes Kislev 5787 (his ask, 28-29 November 2026: the drush "with a suitable
+# pic on all the relevant landings for the next 3-4 days", and for the Chabad
+# pages "a nice pic ... of the Rebbe smiling"). The article is his own new piece
+# (tools/build_peaceful_warrior.py); it sits on no tag page, so it goes in by
+# hand. The dek is the article's own. The picture is the close-up we hold at
+# storage/rebbe.jpg, enlarged to storage/featured/rebbe-smiling.jpg; "figstyle"
+# keeps the portrait to the height of the text beside it.
+#
+# "until" takes the slot off the page by itself on the visitor's own date, so
+# it needs no run to come down: last day Wednesday 2 December 2026 (23 Kislev).
+# Set FEATURE = None at the next run after that.
+FEATURE = [
+    {
+        "href": "articles/the-peaceful-warrior.html",
+        "kicker": "Yud-Tes Kislev",
+        "title": "The Peaceful Warrior",
+        "dek": "Moshiach fights the wars of G-d and is victorious, the Rambam "
+               "writes. The Mitteler Rebbe explains that he is a warrior of "
+               "peace: he wins with no war at all, as in the verse “He "
+               "redeemed my soul in peace,” which the Alter Rebbe was saying "
+               "when he was freed on 19 Kislev.",
+        "img": "storage/featured/rebbe-smiling.jpg",
+        "figstyle": "max-width:15rem;justify-self:center",
+        "meta": "Rabbi Boruch Merkur",
+        "until": "2026-12-02",
+    },
+]
 _FEATURE_MANY_WATERS_5787 = [
     {
         "href": "articles/many-waters.html",
@@ -1435,7 +1461,15 @@ def feature_html():
     """The editor's slot. Empty markup when FEATURE is None, so taking it down
     leaves no heading standing over nothing."""
     items = FEATURE if isinstance(FEATURE, list) else ([FEATURE] if FEATURE else [])
-    return "".join(_one_feature(f) for f in items)
+    out = "".join(_one_feature(f) for f in items)
+    if any((f or {}).get("until") for f in items):
+        # A dated entry leaves by itself: past its last day, on the visitor's
+        # own date, its kicker and its link are taken out of the layout. Set by
+        # style, since .feature's display:grid outranks the hidden attribute.
+        out += ("  <script>(function(){var t=new Date(),d=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)"
+                "+'-'+('0'+t.getDate()).slice(-2);document.querySelectorAll('[data-until]').forEach(function(e){"
+                "if(d>e.getAttribute('data-until'))e.style.display='none';});})();</script>\n")
+    return out
 
 MEMORIAL_PAGE = "memory/rabbi-avrohom-lipskier.html"
 
@@ -1693,9 +1727,13 @@ def _feature_open(f):
 
 def _one_feature(f):
     off = "://" in f["href"]
+    # "until" (YYYY-MM-DD, the last day it shows) and "figstyle" (a style for
+    # the picture's box, e.g. to hold a portrait to the height of the text)
+    # are optional; an entry without them renders exactly as before.
+    un = (' data-until="%s"' % esc(f["until"])) if f.get("until") else ""
     return (
-        '\n  <p class="kick">{k}</p>\n'
-        '  <a class="feature reveal{ty}" href="{h}"{t}>\n'
+        '\n  <p class="kick"' + un + '>{k}</p>\n'
+        '  <a class="feature reveal{ty}" href="{h}"{t}' + un + '>\n'
         '{fig}'
         '    <div class="feat-txt"><h2>{ti}</h2><p class="dek">{d}</p>'
         '<p class="meta">{m}</p></div>\n'
@@ -1710,7 +1748,8 @@ def _one_feature(f):
         # A piece with no picture of its own runs as type, the full width of
         # the slot, rather than borrow a picture that is about something else.
         ty="" if f.get("img") else " type",
-        fig=('    <figure><img src="%s" alt="" loading="lazy"></figure>\n' % esc(f["img"]))
+        fig=('    <figure%s><img src="%s" alt="" loading="lazy"></figure>\n'
+             % ((' style="%s"' % esc(f["figstyle"])) if f.get("figstyle") else "", esc(f["img"])))
             if f.get("img") else "",
         ti=esc(f["title"]), d=esc(f.get("dek", "")),
         m=esc(f.get("meta", "")))
