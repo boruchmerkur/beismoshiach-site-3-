@@ -856,7 +856,76 @@ def _now_trim(t, n=190):
     sp = cut.rfind(" ")
     return cut[:sp if sp > 0 else n].rstrip(",;:") + "…"
 
+# The week's piece goes out first as the Tree of Life newsletter, on Friday, and
+# onto Moshiach 101 afterwards. Issue Thirty ("The Masses Are With Us",
+# 27 November 2026) reached the blog a day late, on Motzaei Shabbos, and until
+# then this band stood on the piece of the week before; he asked why the latest
+# newsletter was not on the landing. So the band also reads the newsletter's
+# own list of issues. When the newest issue has no post yet, it leads the band
+# from the newsletter; once the post is up, the post takes its place.
+TOL_HOME     = "https://thetreeoflifebooks.com/"
+TOL_MANIFEST = TOL_HOME + "assets/newsletter/manifest.json"
+TOL_PAGE     = TOL_HOME + "newsletter.html"
+
+_NOW_STOP = set("a an the of in on at to for from with by and or is are was".split())
+
+def _now_words(t):
+    return {w for w in re.sub(r"[^a-z0-9 ]", " ", (t or "").lower()).split()
+            if len(w) > 2 and w not in _NOW_STOP}
+
+def _now_same(a, b):
+    """The blog title is not always the issue's: issue 27 ran as "Everything
+    Given for the Final Shlichus" and the post as "Everything for the Final
+    Shlichus". Same piece if the shorter title's words sit inside the other."""
+    wa, wb = _now_words(a), _now_words(b)
+    if not wa or not wb:
+        return False
+    return len(wa & wb) / float(min(len(wa), len(wb))) >= 0.6
+
+def tol_newest(posts, timeout=20):
+    """The newest issue as a band entry, or None when the blog already has it,
+    when the newsletter cannot be read, or when the issue has no title yet.
+    Never raises."""
+    import urllib.request
+    try:
+        req = urllib.request.Request(TOL_MANIFEST, headers={"User-Agent": "beismoshiach.org build"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            issues = json.loads(r.read().decode("utf-8", "replace")).get("issues") or []
+        issues = [i for i in issues if i.get("number") and i.get("date")]
+        if not issues:
+            return None
+        it = max(issues, key=lambda i: i["number"])
+        title = (it.get("subtitle") or "").strip()
+        if not title or "CONFIRM" in title.upper():
+            return None
+        newest = max([p.get("d") or "" for p in posts] or [""])
+        if newest >= it["date"] or any(_now_same(title, p.get("t")) for p in posts):
+            return None                # the blog has this week's piece
+        img = ""
+        if it.get("pdf"):              # the issue's picture sits beside its PDF, when there is one
+            u = TOL_HOME + "assets/newsletter/" + re.sub(r"\.pdf$", ".jpg", it["pdf"])
+            try:
+                rq = urllib.request.Request(u, method="HEAD", headers={"User-Agent": "beismoshiach.org build"})
+                with urllib.request.urlopen(rq, timeout=timeout) as r:
+                    if r.status == 200 and (r.headers.get("Content-Type") or "").startswith("image/"):
+                        img = u
+            except Exception:
+                pass
+        print("tree of life: issue %s (%s) has no post yet; it leads the band" % (it["number"], it["date"]))
+        return {"t": title.upper(), "h": TOL_PAGE, "d": it["date"], "img": img,
+                "x": _now_trim((it.get("summary") or "").strip()), "src": "Tree of Life"}
+    except Exception as e:
+        print("tree of life: newsletter list unreachable (%s)" % e)
+        return None
+
 def fetch_now(timeout=20):
+    # The cache holds blog posts only, so the question is asked afresh at every
+    # build and the stand-in leaves by itself when the post arrives.
+    posts = _fetch_posts(timeout)
+    lead = tol_newest(posts, timeout) if posts else None
+    return ([lead] + posts) if lead else posts
+
+def _fetch_posts(timeout=20):
     """Return the newest posts, and keep a copy. Never raises: a front page
     that fails to build because a blog was slow is a worse outcome than a
     front page carrying last week's three pieces."""
@@ -911,9 +980,9 @@ def now_html(posts):
     lead = (
         '<a class="now-lead" href="{h}" target="_blank" rel="noopener">'
         '{fig}<div class="now-txt"><h2>{t}</h2>{x}'
-        '<p class="now-when">{d} &middot; Moshiach 101</p></div></a>'
+        '<p class="now-when">{d} &middot; {src}</p></div></a>'
     ).format(
-        h=esc(a["h"]), t=esc(a["t"]),
+        h=esc(a["h"]), t=esc(a["t"]), src=esc(a.get("src") or "Moshiach 101"),
         fig=('<figure><img src="%s" alt="" loading="lazy"></figure>' % esc(a["img"])) if a["img"] else "",
         x=('<p class="now-open">%s</p>' % esc(a["x"])) if a["x"] else "",
         d=esc(when(a["d"])))
