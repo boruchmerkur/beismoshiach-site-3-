@@ -59,6 +59,9 @@
      the reader can see which is which without the grid breaking into two. */
   .card.wire figure{border-top:2px solid var(--gold-bright)}
   .card.wire.txt{border-left-color:var(--ink-soft)}
+  .card.vid figure{position:relative}
+  .card.vid figure::after{content:"";position:absolute;left:.7rem;bottom:.7rem;width:2.4rem;height:2.4rem;
+        border-radius:50%;background:rgba(20,16,10,.72) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M9 6.5v11l9-5.5z'/%3E%3C/svg%3E") center/62% no-repeat}
   .card .he{font-family:var(--hebrew);font-size:.95rem;color:var(--gold);direction:rtl;unicode-bidi:isolate;
         display:block;margin:.1rem 0 .45rem}
 
@@ -176,7 +179,7 @@
 <section class="hero"><div class="wrap">
   <p class="eyebrow">Moshiach &amp; Science</p>
   <h1>Convergence</h1>
-  <p class="stand">A live wire. <b>Nature</b>, <b>Quanta</b>, <b>New&nbsp;Scientist</b>, <b>Science&nbsp;News</b>, <b>ScienceDaily</b>, <b>Live&nbsp;Science</b>, <b>Ars&nbsp;Technica</b>, <b>Phys.org</b> and <b>NASA</b> carry the discoveries; <b>Chabad.org</b>, <b>Anash</b>, <b>COLlive</b>, <b>CrownHeights.info</b> and <b>Moshiach101</b> carry the news from our own world.</p>
+  <p class="stand">A live wire. <b>Nature</b>, <b>Quanta</b>, <b>New&nbsp;Scientist</b>, <b>Science&nbsp;News</b>, <b>ScienceDaily</b>, <b>Live&nbsp;Science</b>, <b>Ars&nbsp;Technica</b>, <b>Phys.org</b> and <b>NASA</b> carry the discoveries; <b>Chabad.org</b>, <b>Anash</b>, <b>COLlive</b>, <b>CrownHeights.info</b> and <b>Moshiach101</b> carry the news from our own world; <b>Gal&nbsp;Einai</b> brings Rav Yitzchak Ginsburgh&rsquo;s videos on Torah and physics.</p>
 </div></section>
 
 <!-- Filled by the script at the foot of this page from FEATPOOL, which the
@@ -537,7 +540,7 @@
   <p>The word is not ours. It is the title of the first appendix to <cite>Mind Over Matter: The Lubavitcher Rebbe on Science, Technology and Medicine</cite> &mdash; <a href="https://www.chabad.org/library/article_cdo/aid/113102/jewish/Appendix-1-FaithScience-Convergence-Explained.htm" rel="noopener">Faith/Science Convergence Explained</a>, by Rabbi Joseph Ginsburg and Prof.&nbsp;Herman Branover, edited by Dr.&nbsp;Arnie Gotfryd.</p>
   <p>That appendix sets out the claim this page is built on: that the principles of religion and the findings of natural science do not merely avoid conflict but line up &mdash; and that the lining-up is itself one of the signs the sources describe. The six readings below the wire are that argument given six specific pairs to stand on.</p>
   <p>Beis Moshiach has been in this lineage for a long time. Issue&nbsp;#1089 carries a talk of the Rebbe under the title <a href="/articles/modern-science-as-a-prelude-to-moshiach.html">Modern Science as a Prelude to Moshiach</a>, reprinted with permission from that same book. Prof.&nbsp;Branover appears throughout the archive &mdash; and Dr.&nbsp;Gotfryd's own work in the magazine runs from <a href="/articles/shliach-to-academia.html">Shliach to Academia</a> (#950) onward. Prof.&nbsp;Shimon Silman wrote the department for years; his nine pieces are in the grid above.</p>
-  <p style="margin-top:1.4rem;padding-top:1.2rem;border-top:1px solid var(--rule);font-size:.92rem">The wire pulls from thirteen public feeds and is filtered server-side; a story from a general-interest source is admitted only on a concrete scientific term. The dates in the timeline are dates set beside dates. None of it demonstrates that one thing caused another, and it is not offered as though it did.</p>
+  <p style="margin-top:1.4rem;padding-top:1.2rem;border-top:1px solid var(--rule);font-size:.92rem">The wire pulls from fourteen public feeds and is filtered server-side; a story from a general-interest source is admitted only on a concrete scientific term. The dates in the timeline are dates set beside dates. None of it demonstrates that one thing caused another, and it is not offered as though it did.</p>
 </div></section>
 
 </main>
@@ -580,7 +583,8 @@
   };
 
   function card(it){
-    var cls = 'card' + (it.kind === 'wire' ? ' wire' : '') + (it.img ? '' : ' txt');
+    var cls = 'card' + (it.kind === 'wire' ? ' wire' : '') + (it.img ? '' : ' txt') +
+              (it.video && it.img ? ' vid' : '');
     var open = it.kind === 'wire'
       ? '<a class="' + cls + '" href="' + esc(it.link) + '" target="_blank" rel="noopener">'
       : '<a class="' + cls + '" href="/articles/' + esc(it.s) + '.html">';
@@ -598,7 +602,7 @@
       : '<span class="why plain">' + esc(it.kind === 'wire' ? it.src : (it.dept || 'Beis Moshiach')) + '</span>';
     var he = it.read ? '<span class="he">' + esc(it.read.h) + '</span>' : '';
     var meta = it.kind === 'wire'
-      ? esc(it.src) + ' &middot; ' + esc(ago(it.ts))
+      ? esc(it.src) + (it.video ? ' &middot; video' : '') + ' &middot; ' + esc(ago(it.ts))
       : esc([it.a, it.dept, it.iss ? '#' + it.iss : ''].filter(Boolean).join(' · '));
     return open + pic + chip + '<h3>' + esc(it.t) + '</h3>' + he +
       '<p class="blurb">' + esc(it.blurb) + '</p>' +
@@ -647,12 +651,24 @@
   /* THE INTERLEAVE. The wire refreshes and the archive does not, so a plain
      date sort would bury thirty-three edited pieces under whatever was
      published this morning — which is the wrong way round for a magazine.
-     Every third card is an archive piece until the archive runs out. */
+     Every third card is an archive piece until the archive runs out.
+
+     The same goes for the wire's own Torah side. The science press files
+     dozens of stories a day and the Torah lane admits a handful a week, so
+     by date alone a Gal Einai video on wave-particle duality sat forty cards
+     down within a day. In every other row the middle card is a Torah-lane
+     piece until those run out: two on the first screen of twelve, beside six
+     findings and four archive pieces. */
   function weave(arch, wire){
-    var out = [], a = 0, w = 0;
-    while(a < arch.length || w < wire.length){
-      if(out.length % 3 === 2 && a < arch.length) out.push(arch[a++]);
-      else if(w < wire.length) out.push(wire[w++]);
+    var ours = wire.filter(function(i){ return i.lane === 'torah'; }),
+        sci = wire.filter(function(i){ return i.lane !== 'torah'; });
+    var out = [], a = 0, w = 0, o = 0;
+    while(a < arch.length || w < sci.length || o < ours.length){
+      var k = out.length % 3;
+      if(k === 2 && a < arch.length) out.push(arch[a++]);
+      else if(k === 1 && (out.length - 1) % 6 === 0 && o < ours.length) out.push(ours[o++]);
+      else if(w < sci.length) out.push(sci[w++]);
+      else if(o < ours.length) out.push(ours[o++]);
       else if(a < arch.length) out.push(arch[a++]);
       else break;
     }
@@ -681,7 +697,8 @@
     wireOk = !!(w && w.items);
     var wire = wireOk ? w.items.map(function(i){
       return { kind:'wire', t:i.title, blurb:i.sum, link:i.link, img:i.img,
-               imgRaw:i.imgRaw, ts:i.ts, src:i.src, read:i.read };
+               imgRaw:i.imgRaw, ts:i.ts, src:i.src, read:i.read,
+               lane:i.lane, video:i.video };
     }) : [];
     pool = arch.concat(wire);   /* order is decided in render(), after filtering */
     if(!wireOk){

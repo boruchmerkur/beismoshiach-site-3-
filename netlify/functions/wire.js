@@ -28,7 +28,14 @@ const FEEDS = [
   { u: 'https://anash.org/feed/',                           n: 'Anash.org',         l: 'torah' },
   { u: 'https://collive.com/feed/',                         n: 'COLlive',           l: 'torah' },
   { u: 'https://www.crownheights.info/feed/',               n: 'CrownHeights.info', l: 'torah' },
-  { u: 'https://www.chabad.org/tools/rss/magazine_rss.xml', n: 'Chabad.org Magazine', l: 'torah' }
+  { u: 'https://www.chabad.org/tools/rss/magazine_rss.xml', n: 'Chabad.org Magazine', l: 'torah' },
+  // Rav Yitzchak Ginsburgh's channel. A short most days, and several a week are
+  // Torah read against physics ("Why Wave-Particle Duality Points to the
+  // Messiah"). In the torah lane, so only those pass the gate; the rest of the
+  // channel (parsha, mentors, guilt and innocence) stays out. `yt` marks a
+  // YouTube Atom feed: the text is in media:description and the picture is
+  // built from the video id.
+  { u: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCXLdfplSAxRKVazwcpsRgYA', n: 'Gal Einai', l: 'torah', yt: true }
   // Held back on purpose — see DEPLOY.md:
   // https://www.nature.com/nature.rss            live, but journal TOC: no images, DOI-heavy
   // https://www.chabad.org/tools/rss/news_rss.xml live, but empty descriptions and stale
@@ -276,10 +283,21 @@ function parse(xml, feed, stats) {
   const out = [];
   for (const b of blocks.slice(0, 24)) {
     const title = plain(tagOf(b, 'title'));
-    let link = tagOf(b, 'link') || attrOf(b, 'link', 'href');
+    // An Atom entry carries several <link>s and the first is usually the edit
+    // or self link, which is a feed address, not a page. Blogger's did exactly
+    // that to the Moshiach 101 card. Take rel="alternate" when there is one.
+    const alt = /<link\b[^>]*\brel=["']alternate["'][^>]*\bhref=["']([^"']+)["']/i.exec(b)
+             || /<link\b[^>]*\bhref=["']([^"']+)["'][^>]*\brel=["']alternate["']/i.exec(b);
+    let link = tagOf(b, 'link') || (alt ? decode(alt[1]) : '') || attrOf(b, 'link', 'href');
     link = (link || '').trim();
     if (!title || !link) continue;
-    const body = tagOf(b, 'content:encoded') || tagOf(b, 'description') || tagOf(b, 'summary') || tagOf(b, 'content');
+    let body = tagOf(b, 'content:encoded') || tagOf(b, 'description') || tagOf(b, 'summary') || tagOf(b, 'content');
+    // YouTube keeps the text in media:description, and every one ends with the
+    // channel's standing invitation under a rule of dashes. Stop at the rule.
+    // Under the text come the hashtags, which are search bait
+    // (#kabbalahandquantumphysics on a video about the word Kabbalah): they
+    // are cut before the gate reads the text and before the card prints it.
+    if (feed.yt) body = tagOf(b, 'media:description').split(/\n\s*-{5,}/)[0].split(/\n\s*#\w/)[0];
     const sum = stripCredit(plain(body)).slice(0, 420);
     const dateRaw = tagOf(b, 'pubDate') || tagOf(b, 'published') || tagOf(b, 'updated') || tagOf(b, 'dc:date');
     const ts = dateRaw ? Date.parse(dateRaw) : NaN;
@@ -287,11 +305,22 @@ function parse(xml, feed, stats) {
       if (stats) { stats.rejected++; if (stats.samples.length < 4) stats.samples.push(title.slice(0, 70)) }
       continue;
     }
-    const r = readingFor(title + ' ' + sum);
+    // A video is matched to a reading on its title alone. Its description
+    // wanders, and one mention of Mashiach was enough to set "swords into
+    // plowshares" over a video about wave-particle duality.
+    const r = readingFor(feed.yt ? title : title + ' ' + sum);
     const pl = plateFor(title + ' ' + sum, r);
-    const pic = imageIn(b);
+    let pic = imageIn(b);
+    if (feed.yt) {
+      // The feed offers only the 480px still. The 1280px one sits beside it
+      // under the same id; grab() checks it exists and falls back if not.
+      const id = tagOf(b, 'yt:videoId');
+      pic = id ? { img: 'https://i.ytimg.com/vi/' + id + '/maxresdefault.jpg',
+                   imgRaw: 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg' }
+               : { img: '', imgRaw: '' };
+    }
     out.push({
-      title, link, sum, img: pic.img, imgRaw: pic.imgRaw,
+      title, link, sum, img: pic.img, imgRaw: pic.imgRaw, video: !!feed.yt,
       ts: isNaN(ts) ? 0 : ts, src: feed.n, lane: feed.l,
       read: r ? { h: r.h, c: r.c, why: r.why } : null,
       plate: pl.art, platePos: pl.pos
@@ -312,6 +341,15 @@ async function grab(feed) {
     const xml = await res.text();
     const stats = { rejected: 0, samples: [] };
     const items = parse(xml, feed, stats);
+    // A video without a 1280px still answers 404 with a grey placeholder that a
+    // browser will happily draw. Ask first; use the small still if it is absent.
+    if (feed.yt) await Promise.all(items.map(async it => {
+      if (!it.img) return;
+      try {
+        const h = await fetch(it.img, { method: 'HEAD', signal: ctl.signal });
+        if (!h.ok) it.img = it.imgRaw;
+      } catch (e) { it.img = it.imgRaw; }
+    }));
     return {
       feed, ok: items.length > 0,
       why: items.length ? '' : (stats.rejected ? 'all ' + stats.rejected + ' items failed the relevance gate' : 'parsed 0 items'),
@@ -345,6 +383,10 @@ function overlap(a, b) {
 }
 // Two pictures are the same picture if the file at the end of the path is the same.
 function imageKey(url) {
+  // Every YouTube still is called maxresdefault.jpg; the video id is the key,
+  // or the first video would keep its picture and all the others lose theirs.
+  const yt = /ytimg\.com\/vi\/([^/]+)\//.exec(String(url));
+  if (yt) return 'yt:' + yt[1];
   const clean = String(url).split('?')[0].toLowerCase();
   const file = clean.split('/').pop();
   return (file && file.length > 6) ? file : clean;

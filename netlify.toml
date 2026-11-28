@@ -64,6 +64,7 @@
     "https://([a-z0-9-]+\\.)*sciencenews\\.org/.*",
     "https://([a-z0-9-]+\\.)*arstechnica\\.net/.*",
     "https://([a-z0-9-]+\\.)*blogspot\\.com/.*",
+    "https://([a-z0-9-]+\\.)*ytimg\\.com/.*",
     "https://([a-z0-9-]+\\.)*googleusercontent\\.com/.*",
     "https://([a-z0-9-]+\\.)*ggpht\\.com/.*",
     "https://([a-z0-9-]+\\.)*anash\\.org/.*",
