@@ -472,6 +472,22 @@ def main():
                 on.setdefault(sl, d2.isoformat())
                 if sl not in tags:
                     tags.append(sl)
+        # An occasion that began before this week's Sunday and is still
+        # running. The scan above only meets an occasion on its first day, so
+        # Chanukah 5787, which begins on Shabbos 5 December, was on Vayeishev's
+        # week and gone from Mikeitz's — the week that is Chanukah from its
+        # Sunday to its Shabbos. Found 28 November 2026. `on` keeps the first
+        # day, so the week entry can still say when it runs out.
+        sunday = sat - datetime.timedelta(days=6)
+        for back in range(1, max(LASTS.values())):
+            d2 = sunday - datetime.timedelta(days=back)
+            h2 = dates.GregorianDate(d2.year, d2.month, d2.day).to_heb()
+            cands = OCCASIONS.get((h2.month, h2.day))
+            sl = pick_slug(cands, tagmap) if cands else None
+            if sl and back < LASTS.get(sl, 1):
+                on.setdefault(sl, d2.isoformat())
+                if sl not in tags:
+                    tags.append(sl)
         hsat = hd.to_heb()
         # The Shabbos after Simchas Torah (Bereishis, 24-29 Tishrei) belongs to
         # the year ahead, not to the month behind it: "V'Yaakov halach
@@ -507,8 +523,11 @@ def main():
                         tags.remove(sl)
                     front.append(sl)
             tags = front + tags
+        until = {t: (datetime.date.fromisoformat(d0)
+                     + datetime.timedelta(days=LASTS[t] - 1)).isoformat()
+                 for t, d0 in on.items() if LASTS.get(t, 1) > 1}
         sched.append({"w": sat.isoformat(), "p": pname or "", "tags": tags,
-                      "ptag": psl, "on": on,
+                      "ptag": psl, "on": on, "until": until,
                       "labels": {t: label_for(t, LABELS, pname, psl) for t in tags},
                       "hd": "%d %s %d" % (hsat.day, hsat.month_name(), hsat.year)})
         for t in tags:
@@ -657,9 +676,24 @@ def week_tags(wk, today=None):
     itself is never dropped: a fast is the fast until it is out."""
     today = today or datetime.date.today()
     on = wk.get("on") or {}
+    until = wk.get("until") or {}
     tags = wk.get("tags") or []
-    past = [t for t in tags if on.get(t, "9999") < today.isoformat()]
-    return [t for t in tags if t not in past]
+    past = [t for t in tags if until.get(t, on.get(t, "9999")) < today.isoformat()]
+    live = [t for t in tags if t not in past]
+    # An occasion that is today, or begins tomorrow, runs the page. The parsha
+    # stood first in every week's list, so on Yud-Tes Kislev 5787 (Sunday
+    # 29 November, the first day of Vayeishev's week) the page would have
+    # opened on Vayeishev with the day itself in second place. He asked on
+    # Motzaei Shabbos 28 November that 19 Kislev come first. The day leads
+    # from its erev until it is out; then the parsha takes the page back.
+    tomorrow = (today + datetime.timedelta(days=1)).isoformat()
+    front = [t for t in live if t in on and on[t] <= tomorrow]
+    return front + [t for t in live if t not in front]
+
+# How many days an occasion runs, where it is more than one. The schedule
+# records the first day in `on`; without this the tag left the week the
+# morning after, and 20 Kislev opened on a page that had dropped Yud-Tes Kislev.
+LASTS = {"yud-tes-kislev": 2, "chanukah": 8}
 
 SLUG_HREF = re.compile(r"^(?:/)?articles/([a-z0-9-]+)\.html$")
 
@@ -1581,7 +1615,12 @@ def _em(s):
 #
 # Comes down at the run of Sunday 29 November 2026 — both videos: the first has
 # had its few days and the second is for a Shabbos that will have passed.
-REEL = {
+#
+# Came down on Motzaei Shabbos, 28 November 2026, a run early, at his word:
+# Yud-Tes Kislev begins tonight and leads the page. The Vayishlach video was
+# built and never published. Kept below for the shape of an entry.
+REEL = None
+_REEL_THANKSGIVING_5787 = {
     "videos": [
         {"kicker": "Thanksgiving",
          "title": "What the Rebbe taught about Thanksgiving",
@@ -1975,7 +2014,11 @@ def render_landing(data):
                 continue
             ever.append(a)
             incand.add(fam(s))
-    kicker = " · ".join(x for x in [("Parshas " + wk["p"]) if wk["p"] else "",
+    # When a day is running the page, the line over the lead names it first.
+    _lt = week_tags(wk)
+    _occ = _lt[0] if _lt and _lt[0] in (wk.get("on") or {}) else ""
+    kicker = " · ".join(x for x in [(wk.get("labels") or {}).get(_occ, "") if _occ else "",
+                                    ("Parshas " + wk["p"]) if wk["p"] else "",
                                     ("Shabbos " + wk["hd"]) if wk["hd"] else ""] if x)
 
     # Tell the reader why each piece is here this week — "Parshas Re'eh",
@@ -2002,7 +2045,7 @@ def render_landing(data):
                   .replace("{{LEAD}}", card_html(dress(lead), big=True, used=used)) \
                   .replace("{{CARDS}}", "".join(card_html(dress(a), used=used) for a in rest)) \
                   .replace("{{EVER}}", "".join(card_html(dress(a), used=used) for a in ever)) \
-                  .replace("{{WEEK}}", esc("%s-%d" % (wk["w"], half)))
+                  .replace("{{WEEK}}", esc("%s-%d|%s" % (wk["w"], half, ",".join(week_tags(wk)))))
     open(os.path.join(ROOT, "index.html"), "w", encoding="utf-8").write(page)
     print("index.html: lead '%s' + %d cards + %d evergreen (week %s)"
           % (lead["t"][:44], len(rest), len(ever), wk["w"]))
@@ -2248,15 +2291,22 @@ LANDING = r"""<!DOCTYPE html><html lang="en"><head>
        is built for one slot; when the reader's own slot has moved past it, the
        week's pool is turned over here rather than waiting for a rebuild. */
     var half=((Date.parse(wk.w)-Date.parse(today))/864e5)>3?0:1;
-    var slot=wk.w+'-'+half;
-    if(slot===main.dataset.week) return;                    // already current
-    var seen={},list=[],here={};
     /* An occasion the reader is already past leaves the week: a week can hold
        two, and the page leads on whichever stands first. The day itself is
        never dropped — the same rule the builder applies. */
-    var ON=wk.on||{},TAGS=(wk.tags||[]),past=TAGS.filter(function(t){
-      return ON[t]&&ON[t]<today;});
+    var ON=wk.on||{},UNTIL=wk.until||{},TAGS=(wk.tags||[]),past=TAGS.filter(function(t){
+      return ON[t]&&(UNTIL[t]||ON[t])<today;});
     if(past.length) TAGS=TAGS.filter(function(t){return past.indexOf(t)<0;});
+    /* An occasion that is today, or begins tomorrow, runs the page; the parsha
+       takes it back when the day is out. The same rule the builder applies. */
+    var tomorrow=new Date(Date.parse(today)+864e5).toISOString().slice(0,10);
+    var front=TAGS.filter(function(t){return ON[t]&&ON[t]<=tomorrow;});
+    if(front.length) TAGS=front.concat(TAGS.filter(function(t){return front.indexOf(t)<0;}));
+    /* The slot carries the tag order, so the page turns over when a day
+       arrives or passes and not only when the week or its half does. */
+    var slot=wk.w+'-'+half+'|'+TAGS.join(',');
+    if(slot===main.dataset.week) return;                    // already current
+    var seen={},list=[],here={};
     TAGS.forEach(function(t){here[t]=1;});
     var inSeason=function(s){var st=(d.season||{})[s]||[];
       return !st.length||st.some(function(x){return here[x];});};
@@ -2349,7 +2399,8 @@ LANDING = r"""<!DOCTYPE html><html lang="en"><head>
       if(!hero)hero=AM0.dept[(L.c||'').trim()];
       L.img=hero||HEROES[Math.floor(Date.parse(wk.w)/6048e5)%HEROES.length];}
     arts=[L].concat(arts.filter(function(a){return a.s!==L.s;}));
-    document.getElementById('kick').textContent='This week · '+
+    var occ=(TAGS[0]&&ON[TAGS[0]])?((wk.labels||{})[TAGS[0]]||''):'';
+    document.getElementById('kick').textContent='This week · '+(occ?occ+' · ':'')+
       ((wk.p?('Parshas '+wk.p):'')+(wk.p&&wk.hd?' · ':'')+(wk.hd?('Shabbos '+wk.hd):''));
     document.getElementById('lead').innerHTML='<a class="lead" href="articles/'+esc(L.s)+'.html">'+
       '<figure class="lead-shot"><img src="'+esc(L.img||FB)+'" alt=""></figure>'+
