@@ -311,16 +311,18 @@ function parse(xml, feed, stats) {
     const r = readingFor(feed.yt ? title : title + ' ' + sum);
     const pl = plateFor(title + ' ' + sum, r);
     let pic = imageIn(b);
+    // The video's id goes out with the item: the page plays it in place.
+    const id = feed.yt ? tagOf(b, 'yt:videoId') : '';
     if (feed.yt) {
       // The feed offers only the 480px still. The 1280px one sits beside it
       // under the same id; grab() checks it exists and falls back if not.
-      const id = tagOf(b, 'yt:videoId');
       pic = id ? { img: 'https://i.ytimg.com/vi/' + id + '/maxresdefault.jpg',
                    imgRaw: 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg' }
                : { img: '', imgRaw: '' };
     }
     out.push({
-      title, link, sum, img: pic.img, imgRaw: pic.imgRaw, video: !!feed.yt,
+      title, link, sum, img: pic.img, imgRaw: pic.imgRaw, video: !!feed.yt, vid: id,
+      tall: /\/shorts\//.test(link),
       ts: isNaN(ts) ? 0 : ts, src: feed.n, lane: feed.l,
       read: r ? { h: r.h, c: r.c, why: r.why } : null,
       plate: pl.art, platePos: pl.pos

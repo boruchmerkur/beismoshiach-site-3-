@@ -62,6 +62,20 @@
   .card.vid figure{position:relative}
   .card.vid figure::after{content:"";position:absolute;left:.7rem;bottom:.7rem;width:2.4rem;height:2.4rem;
         border-radius:50%;background:rgba(20,16,10,.72) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M9 6.5v11l9-5.5z'/%3E%3C/svg%3E") center/62% no-repeat}
+  /* A video card plays where the reader is (his word, 29 November 2026): the
+     player opens over the page and closes back to the same card. The card is
+     still a link to YouTube, so it works with scripts off and on a new tab. */
+  .vplay{position:fixed;inset:0;z-index:200;background:#14100a;   /* the site's top bar is 100 */display:flex;flex-direction:column;
+        align-items:center;justify-content:center;gap:.8rem;padding:3.2rem 1rem 1rem}
+  .vplay[hidden]{display:none}
+  .vp-box{height:min(74vh,calc((100vw - 2rem)*16/9));aspect-ratio:9/16;background:#000;border-radius:4px;overflow:hidden}
+  .vp-box.wide{height:auto;width:min(92vw,calc(74vh*16/9));aspect-ratio:16/9}
+  .vp-box iframe{display:block;width:100%;height:100%;border:0}
+  .vp-cap{margin:0;max-width:44rem;text-align:center;color:#f3ecdc;font-size:.92rem;line-height:1.45}
+  .vp-cap a{color:#e9c877;white-space:nowrap}
+  .vp-x{position:absolute;top:.7rem;right:.8rem;min-width:2.75rem;height:2.75rem;padding:0 .9rem;border-radius:2rem;
+        border:1px solid #6b5f48;background:transparent;color:#f3ecdc;font:inherit;font-size:.85rem;cursor:pointer}
+  .vp-x:hover,.vp-x:focus-visible{border-color:#e9c877;color:#e9c877}
   .card .he{font-family:var(--hebrew);font-size:.95rem;color:var(--gold);direction:rtl;unicode-bidi:isolate;
         display:block;margin:.1rem 0 .45rem}
 
@@ -586,7 +600,8 @@
     var cls = 'card' + (it.kind === 'wire' ? ' wire' : '') + (it.img ? '' : ' txt') +
               (it.video && it.img ? ' vid' : '');
     var open = it.kind === 'wire'
-      ? '<a class="' + cls + '" href="' + esc(it.link) + '" target="_blank" rel="noopener">'
+      ? '<a class="' + cls + '" href="' + esc(it.link) + '" target="_blank" rel="noopener"' +
+        (it.vid ? ' data-vid="' + esc(it.vid) + '"' + (it.tall ? ' data-tall="1"' : '') : '') + '>'
       : '<a class="' + cls + '" href="/articles/' + esc(it.s) + '.html">';
     var pic = '';
     if(it.img){
@@ -684,6 +699,53 @@
   });
   more.addEventListener('click', function(){ shown += PAGE; render(); });
 
+  /* THE PLAYER. One, built on first use. A plain click on a video card opens
+     it; a click with a modifier key, or a middle click, is left alone and
+     follows the link to YouTube as before. */
+  var vp = null, vpFrom = null;
+  function vpClose(){
+    if(!vp || vp.hidden) return;
+    vp.querySelector('iframe').src = 'about:blank';   /* stops the sound */
+    vp.hidden = true;
+    document.documentElement.style.overflow = '';
+    if(vpFrom && vpFrom.focus) vpFrom.focus();
+    vpFrom = null;
+  }
+  function vpOpen(card){
+    if(!vp){
+      vp = document.createElement('div');
+      vp.className = 'vplay'; vp.hidden = true;
+      vp.setAttribute('role', 'dialog'); vp.setAttribute('aria-modal', 'true');
+      vp.setAttribute('aria-label', 'Video');
+      vp.innerHTML = '<button class="vp-x" type="button">Close</button>' +
+        '<div class="vp-box"><iframe title="" allow="autoplay; encrypted-media; picture-in-picture; fullscreen"' +
+        ' allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' +
+        '<p class="vp-cap"><span class="vp-t"></span> &middot; <a class="vp-yt" target="_blank" rel="noopener">Watch on YouTube</a></p>';
+      document.body.appendChild(vp);
+      vp.querySelector('.vp-x').addEventListener('click', vpClose);
+      vp.addEventListener('click', function(e){ if(e.target === vp) vpClose(); });
+      document.addEventListener('keydown', function(e){ if(e.key === 'Escape') vpClose(); });
+    }
+    var h3 = card.querySelector('h3'), title = h3 ? h3.textContent : 'Video';
+    vp.querySelector('.vp-box').className = 'vp-box' + (card.getAttribute('data-tall') ? '' : ' wide');
+    var f = vp.querySelector('iframe');
+    f.title = title;
+    f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(card.getAttribute('data-vid')) +
+            '?autoplay=1&rel=0&playsinline=1';
+    vp.querySelector('.vp-t').textContent = title;
+    vp.querySelector('.vp-yt').href = card.href;
+    vpFrom = card;
+    vp.hidden = false;
+    document.documentElement.style.overflow = 'hidden';
+    vp.querySelector('.vp-x').focus();
+  }
+  grid.addEventListener('click', function(e){
+    var c = e.target.closest('a[data-vid]');
+    if(!c || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    vpOpen(c);
+  });
+
   var archP = fetch('/assets/science.json?v=' + Date.now()).then(function(r){ return r.json(); })
     .catch(function(){ return { items: [] }; });
   var wireP = fetch('/api/wire').then(function(r){ return r.json(); })
@@ -698,7 +760,7 @@
     var wire = wireOk ? w.items.map(function(i){
       return { kind:'wire', t:i.title, blurb:i.sum, link:i.link, img:i.img,
                imgRaw:i.imgRaw, ts:i.ts, src:i.src, read:i.read,
-               lane:i.lane, video:i.video };
+               lane:i.lane, video:i.video, vid:i.vid, tall:i.tall };
     }) : [];
     pool = arch.concat(wire);   /* order is decided in render(), after filtering */
     if(!wireOk){
