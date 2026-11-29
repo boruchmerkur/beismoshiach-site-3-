@@ -1532,6 +1532,17 @@ def blurb(a, txt=False):
         return ""
     return '<p class="blurb">%s</p>' % re.sub(r" \*+ ", " · ", esc(s))
 
+# Pieces the editor has taken out of the lead. They keep their place in the
+# week and run as a card in the row; they lead only if the week has nothing
+# else. The page's own script reads the same list from data-nolead.
+#
+# 29 November 2026, his word: with The Peaceful Warrior first, The Musical
+# Chavrusa Session at Five in the Morning was to "move lower", and then to come
+# out of the lead altogether so another Yud-Tes Kislev piece stands second.
+NOT_LEAD = {
+    "the-musical-chavrusa-session-at-five-in-the-morning",
+}
+
 def feature_html(first=False):
     """The editor's slot. Empty markup when FEATURE is None, so taking it down
     leaves no heading standing over nothing.
@@ -2064,10 +2075,28 @@ def render_landing(data):
     whytag = getattr(pick, "why", {}) or {}
     here = set(week_tags(wk))
     seasonal = lambda a: whytag.get(a["s"], "") in here
-    order = sorted(arts, key=lambda a: (not (seasonal(a) and is_photo(a)),
+    order = sorted(arts, key=lambda a: (a["s"] in NOT_LEAD,
+                                        not (seasonal(a) and is_photo(a)),
                                         not seasonal(a),
                                         not is_photo(a)))
     lead = order[0]
+    # A day's lead stands on a photograph of its own. The week takes one piece
+    # from each tag in turn, so the day's turn can fall on a piece with only a
+    # columnist's headshot, and the lead then borrowed the stock parsha picture:
+    # on 29 November 2026, with The Musical Chavrusa Session out of the lead,
+    # "In the Beginning" came up over a sand dune while three Yud-Tes Kislev
+    # pieces with real photographs sat unused. When the page is led by a day
+    # and the lead has no photograph, take the day's next piece that has one.
+    lead_tag = (week_tags(wk) or [""])[0]
+    if not is_photo(lead) and lead_tag in (wk.get("on") or {}):
+        taken = {a["s"] for a in arts} | set(pinned) | NOT_LEAD
+        for cand in data["tags"].get(lead_tag, []):
+            a = data["articles"].get(cand)
+            if a and cand not in taken and is_photo(a):
+                lead = a
+                if hasattr(pick, "why"):
+                    pick.why[cand] = lead_tag      # so it carries the day's chip
+                break
     rest = [a for a in arts if a["s"] != lead["s"]][:6]
     if not is_photo(lead):
         lead = dict(lead, _whytag=(getattr(pick, "why", {}) or {}).get(lead["s"], ""))
@@ -2163,6 +2192,7 @@ def render_landing(data):
                   .replace("{{FEATURE}}", feature_html()) \
                   .replace("{{FIRST}}", feature_html(first=True)) \
                   .replace("{{HASFIRST}}", " has-first" if feature_html(first=True) else "") \
+                  .replace("{{NOLEAD}}", esc(" ".join(sorted(NOT_LEAD)))) \
                   .replace("{{REEL}}", reel_html()) \
                   .replace("{{NOW}}", now_html(fetch_now())) \
                   .replace("{{PINNED}}", esc(" ".join(sorted(pinned)))) \
@@ -2378,7 +2408,7 @@ LANDING = r"""<!DOCTYPE html><html lang="en"><head>
   <nav><a href="/topics">Topics</a><a href="/parsha">Parsha</a><a href="/collections">Collections</a><a href="/science/">Convergence</a>
     <a href="/archives">Archives</a><a href="/search">Search</a><a class="langsw" href="/he/">עברית</a></nav>
 </div></header>
-<main class="wk{{HASFIRST}}" data-week="{{WEEK}}" data-pinned="{{PINNED}}">
+<main class="wk{{HASFIRST}}" data-week="{{WEEK}}" data-pinned="{{PINNED}}" data-nolead="{{NOLEAD}}">
 {{MEMORIAL}}
 {{FIRST}}  <div class="top{{SPLIT}}"><div class="top-a">
   <p class="kick" id="kick">This week · {{KICKER}}</p>
@@ -2523,9 +2553,13 @@ LANDING = r"""<!DOCTYPE html><html lang="en"><head>
     /* lead on the strongest picture — headshots read poorly at hero size */
     var photo=function(a){return a.img&&a.img.indexOf('category-pics')<0&&a.w>=430&&a.w/Math.max(a.h,1)>=1.15;};
     var HEROES=['storage/landing/topics.jpg','storage/landing/archive.jpg','storage/landing/parsha.jpg','storage/landing/dvar-malchus.jpg','storage/landing/moshiach-geula.jpg'];
-    var L=arts.filter(photo)[0];
+    /* pieces the editor has taken out of the lead: a card, never the lead,
+       unless the week has nothing else. The builder's NOT_LEAD. */
+    var NOL={}; (main.dataset.nolead||'').split(/\s+/).forEach(function(s){ if(s) NOL[s]=1; });
+    var may=arts.filter(function(a){return !NOL[a.s];});
+    var L=may.filter(photo)[0];
     if(L) used[L.img]=1;
-    if(!L){L=Object.assign({},arts[0]);
+    if(!L){L=Object.assign({},may[0]||arts[0]);
       var AM0=d.art||{season:{},dept:{}},hero=null;
       TAGS.forEach(function(t){if(!hero&&AM0.season[t])hero=AM0.season[t];});
       if(!hero)hero=AM0.dept[(L.c||'').trim()];
