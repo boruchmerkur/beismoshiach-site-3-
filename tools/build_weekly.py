@@ -1292,6 +1292,12 @@ FEATURE = [
         "figstyle": "max-width:15rem;justify-self:center",
         "meta": "Rabbi Boruch Merkur",
         "until": "2026-12-02",
+        # 29 November 2026, his word: the shiur he wrote for 19 Kislev "should
+        # be the first article", and the week's lead from the archive (The
+        # Musical Chavrusa Session at Five in the Morning) moves lower. "first"
+        # sets the entry at the head of the page, above the week's lead; when
+        # "until" passes it leaves and the lead is first again.
+        "first": True,
     },
 ]
 _FEATURE_MANY_WATERS_5787 = [
@@ -1526,10 +1532,15 @@ def blurb(a, txt=False):
         return ""
     return '<p class="blurb">%s</p>' % re.sub(r" \*+ ", " · ", esc(s))
 
-def feature_html():
+def feature_html(first=False):
     """The editor's slot. Empty markup when FEATURE is None, so taking it down
-    leaves no heading standing over nothing."""
+    leaves no heading standing over nothing.
+
+    An entry marked "first" is not under the lead with the others: it opens
+    the page, above the week's lead. first=True returns those entries,
+    first=False the rest."""
     items = FEATURE if isinstance(FEATURE, list) else ([FEATURE] if FEATURE else [])
+    items = [f for f in items if f and bool(f.get("first")) == first]
     out = "".join(_one_feature(f) for f in items)
     if any((f or {}).get("until") for f in items):
         # A dated entry leaves by itself: past its last day, on the visitor's
@@ -1537,7 +1548,9 @@ def feature_html():
         # style, since .feature's display:grid outranks the hidden attribute.
         out += ("  <script>(function(){var t=new Date(),d=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)"
                 "+'-'+('0'+t.getDate()).slice(-2);document.querySelectorAll('[data-until]').forEach(function(e){"
-                "if(d>e.getAttribute('data-until'))e.style.display='none';});})();</script>\n")
+                "if(d>e.getAttribute('data-until'))e.style.display='none';});"
+                "var m=document.querySelector('main.wk');if(m&&![].some.call(document.querySelectorAll('.feature.first'),"
+                "function(e){return e.style.display!=='none';}))m.classList.remove('has-first');})();</script>\n")
     return out
 
 MEMORIAL_PAGE = "memory/rabbi-avrohom-lipskier.html"
@@ -1802,7 +1815,7 @@ def _one_feature(f):
     un = (' data-until="%s"' % esc(f["until"])) if f.get("until") else ""
     return (
         '\n  <p class="kick"' + un + '>{k}</p>\n'
-        '  <a class="feature reveal{ty}" href="{h}"{t}' + un + '>\n'
+        '  <a class="feature reveal{ty}{fi}" href="{h}"{t}' + un + '>\n'
         '{fig}'
         '    <div class="feat-txt"><h2>{ti}</h2><p class="dek">{d}</p>'
         '<p class="meta">{m}</p></div>\n'
@@ -1817,8 +1830,10 @@ def _one_feature(f):
         # A piece with no picture of its own runs as type, the full width of
         # the slot, rather than borrow a picture that is about something else.
         ty="" if f.get("img") else " type",
-        fig=('    <figure%s><img src="%s" alt="" loading="lazy"></figure>\n'
-             % ((' style="%s"' % esc(f["figstyle"])) if f.get("figstyle") else "", esc(f["img"])))
+        fi=" first" if f.get("first") else "",
+        fig=('    <figure%s><img src="%s" alt="" %s></figure>\n'
+             % ((' style="%s"' % esc(f["figstyle"])) if f.get("figstyle") else "", esc(f["img"]),
+                'loading="eager" fetchpriority="high"' if f.get("first") else 'loading="lazy"'))
             if f.get("img") else "",
         ti=esc(f["title"]), d=esc(f.get("dek", "")),
         m=esc(f.get("meta", "")))
@@ -2146,6 +2161,8 @@ def render_landing(data):
     write_memorial_page()
     page = LANDING.replace("{{MEMORIAL}}", memorial_band()) \
                   .replace("{{FEATURE}}", feature_html()) \
+                  .replace("{{FIRST}}", feature_html(first=True)) \
+                  .replace("{{HASFIRST}}", " has-first" if feature_html(first=True) else "") \
                   .replace("{{REEL}}", reel_html()) \
                   .replace("{{NOW}}", now_html(fetch_now())) \
                   .replace("{{PINNED}}", esc(" ".join(sorted(pinned)))) \
@@ -2272,6 +2289,11 @@ LANDING = r"""<!DOCTYPE html><html lang="en"><head>
   .feature:hover h2{color:var(--royal)}
   .feature .dek{margin-bottom:.7rem}
   .feature.type{grid-template-columns:1fr 1fr;align-items:start}
+  /* An entry the editor has set first opens the page. Its heading takes the
+     weight, and the week's lead under it steps down to second place. */
+  .feature.first h2{font-size:clamp(1.9rem,3.6vw,2.75rem)}
+  .feature.first .dek{font-size:1.06rem;line-height:1.6;max-width:34rem}
+  .wk.has-first .lead h1{font-size:clamp(1.5rem,3vw,2.3rem);font-weight:700}
   .reel{display:grid;grid-template-columns:var(--cols,1.2fr .8fr);gap:clamp(1.1rem,2.4vw,2rem);align-items:start;
         padding-bottom:1.5rem;margin:1.5rem 0;border-bottom:1px solid var(--rule)}
   .reel-f{margin:0;min-width:0}
@@ -2356,9 +2378,9 @@ LANDING = r"""<!DOCTYPE html><html lang="en"><head>
   <nav><a href="/topics">Topics</a><a href="/parsha">Parsha</a><a href="/collections">Collections</a><a href="/science/">Convergence</a>
     <a href="/archives">Archives</a><a href="/search">Search</a><a class="langsw" href="/he/">עברית</a></nav>
 </div></header>
-<main class="wk" data-week="{{WEEK}}" data-pinned="{{PINNED}}">
+<main class="wk{{HASFIRST}}" data-week="{{WEEK}}" data-pinned="{{PINNED}}">
 {{MEMORIAL}}
-  <div class="top{{SPLIT}}"><div class="top-a">
+{{FIRST}}  <div class="top{{SPLIT}}"><div class="top-a">
   <p class="kick" id="kick">This week · {{KICKER}}</p>
   <div id="lead">{{LEAD}}</div>
   </div>{{SPOTLIGHT}}</div>

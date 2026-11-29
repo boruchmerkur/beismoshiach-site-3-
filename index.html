@@ -110,6 +110,11 @@
   .feature:hover h2{color:var(--royal)}
   .feature .dek{margin-bottom:.7rem}
   .feature.type{grid-template-columns:1fr 1fr;align-items:start}
+  /* An entry the editor has set first opens the page. Its heading takes the
+     weight, and the week's lead under it steps down to second place. */
+  .feature.first h2{font-size:clamp(1.9rem,3.6vw,2.75rem)}
+  .feature.first .dek{font-size:1.06rem;line-height:1.6;max-width:34rem}
+  .wk.has-first .lead h1{font-size:clamp(1.5rem,3vw,2.3rem);font-weight:700}
   .reel{display:grid;grid-template-columns:var(--cols,1.2fr .8fr);gap:clamp(1.1rem,2.4vw,2rem);align-items:start;
         padding-bottom:1.5rem;margin:1.5rem 0;border-bottom:1px solid var(--rule)}
   .reel-f{margin:0;min-width:0}
@@ -194,8 +199,15 @@
   <nav><a href="/topics">Topics</a><a href="/parsha">Parsha</a><a href="/collections">Collections</a><a href="/science/">Convergence</a>
     <a href="/archives">Archives</a><a href="/search">Search</a><a class="langsw" href="/he/">עברית</a></nav>
 </div></header>
-<main class="wk" data-week="2026-12-05-0|yud-tes-kislev,vayeishev,chanukah" data-pinned="thanking-for-the-good the-peaceful-warrior to-give-thanks truly-grateful-for-lifes-challenges ultimate-gratitude-and-joy">
+<main class="wk has-first" data-week="2026-12-05-0|yud-tes-kislev,vayeishev,chanukah" data-pinned="thanking-for-the-good the-peaceful-warrior to-give-thanks truly-grateful-for-lifes-challenges ultimate-gratitude-and-joy">
 
+
+  <p class="kick" data-until="2026-12-02">Yud-Tes Kislev</p>
+  <a class="feature reveal first" href="articles/the-peaceful-warrior.html" data-until="2026-12-02">
+    <figure style="max-width:15rem;justify-self:center"><img src="storage/featured/rebbe-smiling.jpg" alt="" loading="eager" fetchpriority="high"></figure>
+    <div class="feat-txt"><h2>The Peaceful Warrior</h2><p class="dek">Moshiach fights the wars of G-d and is victorious, the Rambam writes. The Mitteler Rebbe explains that he is a warrior of peace: he wins with no war at all, as in the verse “He redeemed my soul in peace,” which the Alter Rebbe was saying when he was freed on 19 Kislev.</p><p class="meta">Rabbi Boruch Merkur</p></div>
+  </a>
+  <script>(function(){var t=new Date(),d=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2);document.querySelectorAll('[data-until]').forEach(function(e){if(d>e.getAttribute('data-until'))e.style.display='none';});var m=document.querySelector('main.wk');if(m&&![].some.call(document.querySelectorAll('.feature.first'),function(e){return e.style.display!=='none';}))m.classList.remove('has-first');})();</script>
   <div class="top"><div class="top-a">
   <p class="kick" id="kick">This week · Yud-Tes Kislev · Parshas Vayeishev · Shabbos 25 Kislev 5787</p>
   <div id="lead"><a class="lead" href="articles/the-musical-chavrusa-session-at-five-in-the-morning.html"><figure class="lead-shot"><img src="storage/images7/1142/MBD.png" alt="" loading="eager" fetchpriority="high"></figure><div class="lead-txt"><span class="why">Yud-Tes Kislev</span><h1>The Musical Chavrusa Session at Five in the Morning</h1><p class="dek">Sea Gate is a quiet, gated community on the Atlantic Ocean, at the edge of Brooklyn. The composer, Yossi Green, lives there and nearby lives the king of Jewish music, Mordechai Ben David. The two share not only musical interests but an interest in learning Chassidus.</p><p class="open">Their morning learning session was the initiative of Yossi. When he was 15, he learned Tanya with the old Chassid, Rabbi Yitzchok Dubov of Manchester. The age difference was immense, but the Tanya bridged the gap of their ages.</p><p class="meta">Beis Moshiach (staff) · Profile · #1142</p></div></a></div>
@@ -204,13 +216,6 @@
     <figure class="reel-f"><div class="reel-v" style="aspect-ratio:4/3"><iframe src="https://www.facebook.com/plugins/video.php?href=https%3A%2F%2Fwww.facebook.com%2Freel%2F2433892713686096&amp;show_text=false&amp;width=640" title="What the Rebbe taught about Thanksgiving" scrolling="no" allow="encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe></div><figcaption><p class="kick">Thanksgiving</p><h2>What the Rebbe taught about Thanksgiving</h2><p class="meta"><a href="https://www.facebook.com/reel/2433892713686096" target="_blank" rel="noopener">R’ Mendel Duchman · on Facebook</a></p></figcaption></figure>
     <div class="reel-t"><p class="kick">On giving thanks, from the archive</p><ul class="reel-more"><li><a href="articles/to-give-thanks.html">To Give Thanks</a><span class="by">Beis Moshiach (staff)</span></li><li><a href="articles/thanking-for-the-good.html">Thanking for the Good</a><span class="by">Beis Moshiach (staff)</span></li><li><a href="articles/ultimate-gratitude-and-joy.html">Ultimate Gratitude and Joy!</a><span class="by">Rabbi Greenberg</span></li><li><a href="articles/truly-grateful-for-lifes-challenges.html">Truly Grateful for Life’s Challenges</a><span class="by">Beis Moshiach (staff)</span></li></ul></div>
   </section>
-
-  <p class="kick" data-until="2026-12-02">Yud-Tes Kislev</p>
-  <a class="feature reveal" href="articles/the-peaceful-warrior.html" data-until="2026-12-02">
-    <figure style="max-width:15rem;justify-self:center"><img src="storage/featured/rebbe-smiling.jpg" alt="" loading="lazy"></figure>
-    <div class="feat-txt"><h2>The Peaceful Warrior</h2><p class="dek">Moshiach fights the wars of G-d and is victorious, the Rambam writes. The Mitteler Rebbe explains that he is a warrior of peace: he wins with no war at all, as in the verse “He redeemed my soul in peace,” which the Alter Rebbe was saying when he was freed on 19 Kislev.</p><p class="meta">Rabbi Boruch Merkur</p></div>
-  </a>
-  <script>(function(){var t=new Date(),d=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2);document.querySelectorAll('[data-until]').forEach(function(e){if(d>e.getAttribute('data-until'))e.style.display='none';});})();</script>
 
 
   <p class="kick">New writing</p>
