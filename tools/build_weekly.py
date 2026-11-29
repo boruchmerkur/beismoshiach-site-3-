@@ -2101,7 +2101,14 @@ def render_landing(data):
                 if hasattr(pick, "why"):
                     pick.why[cand] = lead_tag      # so it carries the day's chip
                 break
-    rest = [a for a in arts if a["s"] != lead["s"]][:6]
+    rest = [a for a in arts if a["s"] != lead["s"]]
+    # A piece taken out of the lead was moved lower, not off the page: if it
+    # is among the week's pieces it keeps a card, in place of the last one.
+    for k in [a for a in rest[6:] if a["s"] in NOT_LEAD]:
+        cut = [i for i, a in enumerate(rest[:6]) if a["s"] not in NOT_LEAD]
+        if cut:
+            rest = rest[:cut[-1]] + rest[cut[-1] + 1:6] + [k]
+    rest = rest[:6]
     if not is_photo(lead):
         lead = dict(lead, _whytag=(getattr(pick, "why", {}) or {}).get(lead["s"], ""))
         commissioned = art_for(lead, week_tags(wk))
@@ -2569,6 +2576,11 @@ LANDING = r"""<!DOCTYPE html><html lang="en"><head>
       if(!hero)hero=AM0.dept[(L.c||'').trim()];
       L.img=hero||HEROES[Math.floor(Date.parse(wk.w)/6048e5)%HEROES.length];}
     arts=[L].concat(arts.filter(function(a){return a.s!==L.s;}));
+    /* a piece taken out of the lead keeps a card: the builder's rule */
+    arts.slice(7).filter(function(k){return NOL[k.s];}).forEach(function(k){
+      arts.splice(arts.indexOf(k),1);
+      for(var i=Math.min(6,arts.length-1);i>=1;i--){ if(!NOL[arts[i].s]){ arts.splice(i,1); break; } }
+      arts.splice(6,0,k); });
     var occ=(TAGS[0]&&ON[TAGS[0]])?((wk.labels||{})[TAGS[0]]||''):'';
     document.getElementById('kick').textContent='This week · '+(occ?occ+' · ':'')+
       ((wk.p?('Parshas '+wk.p):'')+(wk.p&&wk.hd?' · ':'')+(wk.hd?('Shabbos '+wk.hd):''));
