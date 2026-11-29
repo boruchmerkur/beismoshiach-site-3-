@@ -1754,7 +1754,11 @@ def _em(s):
 #    "href": "https://www.facebook.com/reel/1839956087043437", "ratio": (9, 16)}
 #
 # Still comes down at the run of Sunday 29 November 2026, the date he confirmed.
-REEL = {
+#
+# Came down at the run of 29 November 2026 (page for Shabbos Vayeishev,
+# 25 Kislev); kept below for the shape of an entry.
+REEL = None
+_REEL_THANKSGIVING_5787 = {
     "videos": [
         {"kicker": "Thanksgiving",
          "title": "What the Rebbe taught about Thanksgiving",
