@@ -185,7 +185,7 @@ HB = "".join("<p>%s</p>" % E(p, quote=False) for p in he[:1]) + hfig \
 HB += prints("מתוך הדפוס", [o.get("capHe") or o["cap"] for o in a["orig"]], "../../")
 HB += ('<p style="clear:both;font-size:.86rem;line-height:1.6;opacity:.8;border-top:1px solid var(--rule,#ccc);'
        'padding-top:1rem;margin-top:2rem"><b>מקורות.</b> <span dir="ltr">%s</span></p>' % E(SOURCES, quote=False))
-HB += '<p><b>הרב ברוך מערקור</b></p>'
+HB += '<p><b>הרב ברוך מרקר</b></p>'
 HB += ('<p><a href="https://torah.today%s">%s ←</a></p>' % (E(a["link"]["href"]), E(a["link"]["labelHe"])))
 main = ('<main class="wrap"><article class="entry"><div class="entry-eyebrow">כ׳ כסלו תשפ״ז</div>'
         '<h1 class="he-title">%s</h1><p class="entry-pull">%s</p><div class="he-content">%s</div>'

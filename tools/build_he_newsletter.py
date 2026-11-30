@@ -25,7 +25,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PIECES = os.path.join(os.path.expanduser("~"), "Downloads", "data", "pieces")
 TOL = "https://thetreeoflifebooks.com/assets/newsletter/"
 CHECK = "--check" in sys.argv
-BYLINE = "הרב ברוך מערקור"
+BYLINE = "הרב ברוך מרקר"
 
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 from build_he_landing import PARSHA, _heb_date, text  # noqa: E402

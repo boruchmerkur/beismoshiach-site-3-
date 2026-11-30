@@ -253,7 +253,7 @@ def feature_html():
         until = f.get("until") or ""
         img = ('<figure><img src="../%s" alt="" loading="eager" fetchpriority="high"></figure>'
                % esc(f["img"])) if f.get("img") else ""
-        by = "הרב ברוך מערקור" if "Merkur" in (f.get("meta") or "") else ""
+        by = "הרב ברוך מרקר" if "Merkur" in (f.get("meta") or "") else ""
         u = ' data-until="%s"' % until if until else ""
         out.append('<a class="feature first" href="articles/%s.html"%s>%s<div class="feat-txt">'
                    '<span class="why">%s</span><h2>%s</h2><p class="dek">%s</p><p class="meta">%s</p></div></a>'
