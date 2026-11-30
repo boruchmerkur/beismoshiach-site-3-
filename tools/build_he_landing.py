@@ -307,8 +307,10 @@ def new_writing(skip=()):
                 img = ""
             ps = PARSHA.get(x.get("parsha") or "", "")
             kick = "עץ החיים · גליון %s" % x["number"] + (" · פרשת " + ps if ps else "")
-            items.append({"t": x["subtitleHe"], "d": x["date"], "h": TOL + x["pdfHe"], "img": img,
-                          "x": "", "k": kick, "out": True})
+            page = "tree-of-life-%s-%s" % (x["number"], x.get("slug") or "issue")   # tools/build_he_newsletter.py
+            local = os.path.isfile(os.path.join(ART, page + ".html"))
+            items.append({"t": x["subtitleHe"], "d": x["date"], "h": ("articles/%s.html" % page) if local else TOL + x["pdfHe"],
+                          "img": img, "x": "", "k": kick, "out": not local})
     except Exception as e:
         print("new writing: newsletter manifest not read (%s)" % e)
     try:
