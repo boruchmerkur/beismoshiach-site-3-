@@ -1570,6 +1570,8 @@ def feature_html(first=False):
     first=False the rest."""
     items = FEATURE if isinstance(FEATURE, list) else ([FEATURE] if FEATURE else [])
     items = [f for f in items if f and bool(f.get("first")) == first]
+    if first:
+        return _firsts_html(items)
     out = "".join(_one_feature(f) for f in items)
     if any((f or {}).get("until") for f in items):
         # A dated entry leaves by itself: past its last day, on the visitor's
@@ -1839,6 +1841,35 @@ def _feature_open(f):
     if not a or not a.get("x"):
         return ""
     return '    <p class="feat-open">%s</p>\n' % esc(a["x"])
+
+def _firsts_html(items):
+    """His pieces at the head of the page, side by side, each picture beside
+    its words, with the piece's kicker over its own heading (30 November 2026:
+    two full-width rows left the first screen 60% empty and pushed the week's
+    lead below the fold). One alone takes the full width. A piece past its
+    "until" is left out at build time and hidden on the visitor's own date."""
+    today = datetime.date.today().isoformat()
+    items = [f for f in items if not f.get("until") or f["until"] >= today]
+    if not items:
+        return ""
+    cells = []
+    for f in items:
+        un = (' data-until="%s"' % esc(f["until"])) if f.get("until") else ""
+        off = "://" in f["href"]
+        fig = ('<figure><img src="%s" alt="" loading="eager" fetchpriority="high"></figure>' % esc(f["img"])
+               if f.get("img") else "")
+        cells.append('<a class="feature first%s" href="%s"%s%s>%s<div class="feat-txt"><span class="why">%s</span>'
+                     '<h2>%s</h2><p class="dek">%s</p><p class="meta">%s</p></div></a>'
+                     % ("" if f.get("img") else " type", esc(f["href"]),
+                        ' target="_blank" rel="noopener"' if off else "", un, fig,
+                        esc(f.get("kicker", "Featured")), esc(f["title"]), esc(f.get("dek", "")), esc(f.get("meta", ""))))
+    return ('  <div class="firsts reveal%s">%s</div>\n' % ("" if len(cells) > 1 else " one", "".join(cells))
+            + "  <script>(function(){var t=new Date(),d=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)"
+            "+'-'+('0'+t.getDate()).slice(-2);document.querySelectorAll('[data-until]').forEach(function(e){"
+            "if(d>e.getAttribute('data-until'))e.style.display='none';});var v=[].filter.call(document.querySelectorAll("
+            "'.feature.first'),function(e){return e.style.display!=='none';}),m=document.querySelector('main.wk'),"
+            "w=document.querySelector('.firsts');if(w&&v.length<2)w.classList.add('one');if(m&&!v.length)"
+            "m.classList.remove('has-first');})();</script>\n")
 
 def _one_feature(f):
     off = "://" in f["href"]
@@ -2353,6 +2384,24 @@ LANDING = r"""<!DOCTYPE html><html lang="en"><head>
   .feature.first h2{font-size:clamp(1.9rem,3.6vw,2.75rem)}
   .feature.first .dek{font-size:1.06rem;line-height:1.6;max-width:34rem}
   .wk.has-first .lead h1{font-size:clamp(1.5rem,3vw,2.3rem);font-weight:700}
+  /* His pieces at the head: a pair, each picture beside its words, so the
+     week's lead still reaches the first screen. */
+  .firsts{display:grid;grid-template-columns:1fr 1fr;gap:clamp(1rem,2.5vw,2rem);
+        padding:1.4rem 0 1.4rem;border-bottom:1px solid var(--rule)}
+  .firsts .feature{grid-template-columns:minmax(7rem,10rem) minmax(0,1fr);gap:1.1rem;align-items:start;
+        padding:0;border-bottom:0}
+  .firsts .feature.type{grid-template-columns:1fr}
+  .firsts .feature figure{order:0}
+  .firsts .feature h2{font-size:clamp(1.35rem,2.1vw,1.85rem);line-height:1.08;margin:0 0 .5rem}
+  .firsts .feature .dek{font-size:.98rem;line-height:1.6;margin:0 0 .5rem;max-width:none;
+        display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;line-clamp:5;overflow:hidden}
+  .firsts .feature .why{margin-bottom:.45rem}
+  .firsts.one{grid-template-columns:1fr}
+  .firsts.one .feature{grid-template-columns:minmax(9rem,13rem) minmax(0,40rem)}
+  @media(max-width:900px){.firsts{grid-template-columns:1fr}}
+  @media(max-width:560px){.firsts .feature{grid-template-columns:6.5rem minmax(0,1fr)}}
+  .wk.has-first .top .kick{margin-top:1.4rem}
+  .wk.has-first .lead{align-items:start}
   .reel{display:grid;grid-template-columns:var(--cols,1.2fr .8fr);gap:clamp(1.1rem,2.4vw,2rem);align-items:start;
         padding-bottom:1.5rem;margin:1.5rem 0;border-bottom:1px solid var(--rule)}
   .reel-f{margin:0;min-width:0}

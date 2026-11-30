@@ -115,6 +115,24 @@
   .feature.first h2{font-size:clamp(1.9rem,3.6vw,2.75rem)}
   .feature.first .dek{font-size:1.06rem;line-height:1.6;max-width:34rem}
   .wk.has-first .lead h1{font-size:clamp(1.5rem,3vw,2.3rem);font-weight:700}
+  /* His pieces at the head: a pair, each picture beside its words, so the
+     week's lead still reaches the first screen. */
+  .firsts{display:grid;grid-template-columns:1fr 1fr;gap:clamp(1rem,2.5vw,2rem);
+        padding:1.4rem 0 1.4rem;border-bottom:1px solid var(--rule)}
+  .firsts .feature{grid-template-columns:minmax(7rem,10rem) minmax(0,1fr);gap:1.1rem;align-items:start;
+        padding:0;border-bottom:0}
+  .firsts .feature.type{grid-template-columns:1fr}
+  .firsts .feature figure{order:0}
+  .firsts .feature h2{font-size:clamp(1.35rem,2.1vw,1.85rem);line-height:1.08;margin:0 0 .5rem}
+  .firsts .feature .dek{font-size:.98rem;line-height:1.6;margin:0 0 .5rem;max-width:none;
+        display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;line-clamp:5;overflow:hidden}
+  .firsts .feature .why{margin-bottom:.45rem}
+  .firsts.one{grid-template-columns:1fr}
+  .firsts.one .feature{grid-template-columns:minmax(9rem,13rem) minmax(0,40rem)}
+  @media(max-width:900px){.firsts{grid-template-columns:1fr}}
+  @media(max-width:560px){.firsts .feature{grid-template-columns:6.5rem minmax(0,1fr)}}
+  .wk.has-first .top .kick{margin-top:1.4rem}
+  .wk.has-first .lead{align-items:start}
   .reel{display:grid;grid-template-columns:var(--cols,1.2fr .8fr);gap:clamp(1.1rem,2.4vw,2rem);align-items:start;
         padding-bottom:1.5rem;margin:1.5rem 0;border-bottom:1px solid var(--rule)}
   .reel-f{margin:0;min-width:0}
@@ -201,19 +219,8 @@
 </div></header>
 <main class="wk has-first" data-week="2026-12-05-0|yud-tes-kislev,vayeishev,chanukah" data-pinned="the-peaceful-warrior when-the-moon-draws-near" data-nolead="the-musical-chavrusa-session-at-five-in-the-morning">
 
-
-  <p class="kick" data-until="2026-12-02">Yud-Tes Kislev</p>
-  <a class="feature reveal first" href="articles/the-peaceful-warrior.html" data-until="2026-12-02">
-    <figure style="max-width:15rem;justify-self:center"><img src="storage/featured/rebbe-smiling.jpg" alt="" loading="eager" fetchpriority="high"></figure>
-    <div class="feat-txt"><h2>The Peaceful Warrior</h2><p class="dek">Moshiach fights the wars of G-d and is victorious, the Rambam writes. The Mitteler Rebbe explains that he is a warrior of peace: he wins with no war at all, as in the verse “He redeemed my soul in peace,” which the Alter Rebbe was saying when he was freed on 19 Kislev.</p><p class="meta">Rabbi Boruch Merkur</p></div>
-  </a>
-
-  <p class="kick" data-until="2026-12-12">From 19 Kislev to Chanukah</p>
-  <a class="feature reveal first" href="articles/when-the-moon-draws-near.html" data-until="2026-12-12">
-    <figure><img src="storage/featured/moon-near-sun.jpg" alt="" loading="eager" fetchpriority="high"></figure>
-    <div class="feat-txt"><h2>When the Moon Draws Near the Sun</h2><p class="dek">On Shabbos Vayishlach 5752 the Rebbe asked why 19 Kislev and Chanukah fall in the half of the month when the moon is waning. His answer: the moon shrinks as it draws near the sun, on its way to the day its light will be like the sun’s.</p><p class="meta">Rabbi Boruch Merkur</p></div>
-  </a>
-  <script>(function(){var t=new Date(),d=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2);document.querySelectorAll('[data-until]').forEach(function(e){if(d>e.getAttribute('data-until'))e.style.display='none';});var m=document.querySelector('main.wk');if(m&&![].some.call(document.querySelectorAll('.feature.first'),function(e){return e.style.display!=='none';}))m.classList.remove('has-first');})();</script>
+  <div class="firsts reveal"><a class="feature first" href="articles/the-peaceful-warrior.html" data-until="2026-12-02"><figure><img src="storage/featured/rebbe-smiling.jpg" alt="" loading="eager" fetchpriority="high"></figure><div class="feat-txt"><span class="why">Yud-Tes Kislev</span><h2>The Peaceful Warrior</h2><p class="dek">Moshiach fights the wars of G-d and is victorious, the Rambam writes. The Mitteler Rebbe explains that he is a warrior of peace: he wins with no war at all, as in the verse “He redeemed my soul in peace,” which the Alter Rebbe was saying when he was freed on 19 Kislev.</p><p class="meta">Rabbi Boruch Merkur</p></div></a><a class="feature first" href="articles/when-the-moon-draws-near.html" data-until="2026-12-12"><figure><img src="storage/featured/moon-near-sun.jpg" alt="" loading="eager" fetchpriority="high"></figure><div class="feat-txt"><span class="why">From 19 Kislev to Chanukah</span><h2>When the Moon Draws Near the Sun</h2><p class="dek">On Shabbos Vayishlach 5752 the Rebbe asked why 19 Kislev and Chanukah fall in the half of the month when the moon is waning. His answer: the moon shrinks as it draws near the sun, on its way to the day its light will be like the sun’s.</p><p class="meta">Rabbi Boruch Merkur</p></div></a></div>
+  <script>(function(){var t=new Date(),d=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2);document.querySelectorAll('[data-until]').forEach(function(e){if(d>e.getAttribute('data-until'))e.style.display='none';});var v=[].filter.call(document.querySelectorAll('.feature.first'),function(e){return e.style.display!=='none';}),m=document.querySelector('main.wk'),w=document.querySelector('.firsts');if(w&&v.length<2)w.classList.add('one');if(m&&!v.length)m.classList.remove('has-first');})();</script>
   <div class="top"><div class="top-a">
   <p class="kick" id="kick">This week · Yud-Tes Kislev · Parshas Vayeishev · Shabbos 25 Kislev 5787</p>
   <div id="lead"><a class="lead" href="articles/the-gerrer-rebbes-fight-for-the-underground-tanya-shiur.html"><figure class="lead-shot"><img src="storage/images7/1142/GERRER REBBES.png" alt="" loading="eager" fetchpriority="high"></figure><div class="lead-txt"><span class="why">Yud-Tes Kislev</span><h1>The Gerrer Rebbe’s “Fight” for the Underground Tanya Shiur</h1><p class="dek">Yeshivas Kol Torah is a well-known Litvishe yeshiva in Eretz Yisroel. At one time, it was led by the prestigious posek and rosh yeshiva, Rabbi Shlomo Zalman Auerbach, z” l.</p><p class="open">There were many students who, over time, became interested in the teachings of Chabad. Since Kol Torah is not a Chassidishe yeshiva, there were members of the hanhala who refused to allow a Tanya shiur to take place there or even outside of it, for its students.</p><p class="meta">Beis Moshiach (staff) · Chabad History · #1142</p></div></a></div>
