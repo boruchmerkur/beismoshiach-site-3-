@@ -258,13 +258,94 @@ def feature_html():
                    '<div class="feat-txt"><h2>%s</h2><p class="dek">%s</p><p class="meta">%s</p></div></a>\n'
                    % (u, esc(when), esc(slug), u, img, esc(t), esc(pull), esc(by)))
     if not out:
-        return "", ""
+        return "", "", set()
     js = ("<script>(function(){var t=new Date(),d=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+"
           "('0'+t.getDate()).slice(-2);document.querySelectorAll('[data-until]').forEach(function(e){if(d>e."
           "getAttribute('data-until'))e.style.display='none';});var m=document.querySelector('main.wk');if(m&&!"
           "[].some.call(document.querySelectorAll('.feature.first'),function(e){return e.style.display!=='none';}))"
           "m.classList.remove('has-first');})();</script>\n")
-    return "".join(out) + "  " + js, " has-first"
+    shown = {f["href"].rsplit("/", 1)[-1][:-5] for f in fs
+             if f.get("first") and (f.get("until") or "9") >= datetime.date.today().isoformat()}
+    return "".join(out) + "  " + js, " has-first", shown
+
+
+TT = "https://torah.today"
+TOL = "https://thetreeoflifebooks.com/assets/newsletter/"
+
+
+def _get(url, timeout=20):
+    import urllib.request
+    req = urllib.request.Request(url, headers={"User-Agent": "beismoshiach-build"})
+    return urllib.request.urlopen(req, timeout=timeout)
+
+
+def _heb_date(iso):
+    from pyluach import dates
+    try:
+        return dates.HebrewDate.from_pydate(datetime.date.fromisoformat(iso)).hebrew_date_string()
+    except Exception:
+        return iso
+
+
+def new_writing(skip=()):
+    """Current writing in Hebrew (his word, 30 November 2026: the Hebrew edition
+    broke off in 2019, so the archive is resurrected by the week and the
+    current content is his own): the Tree of Life newsletter's Hebrew issues
+    (manifest pdfHe / subtitleHe) and his torah.today pieces that have a
+    Hebrew text (titleHe). Read live at build time; nothing is translated
+    here. A piece with a Hebrew page on this site links to it."""
+    items = []
+    try:
+        man = json.load(_get(TOL + "manifest.json"))
+        for x in man.get("issues", []):
+            if not (x.get("pdfHe") and x.get("subtitleHe")):
+                continue
+            img = TOL + re.sub(r"-he\.pdf$", ".jpg", x["pdfHe"])
+            try:
+                _get(img).close()
+            except Exception:
+                img = ""
+            ps = PARSHA.get(x.get("parsha") or "", "")
+            kick = "עץ החיים · גליון %s" % x["number"] + (" · פרשת " + ps if ps else "")
+            items.append({"t": x["subtitleHe"], "d": x["date"], "h": TOL + x["pdfHe"], "img": img,
+                          "x": "", "k": kick, "out": True})
+    except Exception as e:
+        print("new writing: newsletter manifest not read (%s)" % e)
+    try:
+        arts = json.load(_get(TT + "/pieces/articles/index.json")).get("articles", [])
+        today = datetime.date.today().isoformat()
+        for a in arts:
+            if not a.get("titleHe") or a.get("date", "") > today:
+                continue
+            slug = re.sub(r"^\d{4}-\d\d-\d\d-", "", a["id"])
+            if slug in skip:
+                continue
+            local = os.path.isfile(os.path.join(ART, slug + ".html"))
+            items.append({"t": a["titleHe"], "d": a["date"], "x": a.get("dekHe") or "",
+                          "h": ("articles/%s.html" % slug) if local else TT + "/article/?a=" + urllib.parse.quote(a["id"]),
+                          "img": (TT + a["img"]) if a.get("img") else "", "k": "torah.today", "out": not local})
+    except Exception as e:
+        print("new writing: torah.today pieces not read (%s)" % e)
+    items.sort(key=lambda i: i["d"], reverse=True)
+    if not items:
+        return ""
+    lead = next((i for i in items if i["img"]), items[0])
+    rest = [i for i in items if i is not lead][:3]
+
+    def tgt(i):
+        return ' target="_blank" rel="noopener"' if i["out"] else ""
+    fig = ('<figure><img src="%s" alt="" loading="lazy"></figure>' % esc(lead["img"])) if lead["img"] else ""
+    h = ('  <p class="kick">כתיבה חדשה</p>\n  <section class="now reveal%s" aria-label="כתיבה חדשה">'
+         % ("" if rest else " solo")
+         + '<a class="now-lead" href="%s"%s>%s<div class="now-txt"><h2>%s</h2>%s<p class="now-when">%s · %s</p></div></a>'
+         % (esc(lead["h"]), tgt(lead), fig, esc(lead["t"]),
+            ('<p class="now-open">%s</p>' % esc(cut(lead["x"], 260))) if lead["x"] else "",
+            esc(_heb_date(lead["d"])), esc(lead["k"])))
+    h += ('' if not rest else '<div class="now-rest">') + "".join(
+        '<a href="%s"%s><span class="nr-t">%s</span><span class="nr-w">%s · %s</span></a>'
+        % (esc(i["h"]), tgt(i), esc(i["t"]), esc(_heb_date(i["d"])), esc(i["k"])) for i in rest) + ("</div>" if rest else "") + "</section>\n"
+    print("new writing: %d Hebrew pieces · lead %s" % (len(items), lead["t"]))
+    return h
 
 
 def depts():
@@ -312,6 +393,17 @@ RTL = """<style>
   .head a{color:var(--royal)}
   .wk > .kick:first-of-type{margin-top:1.2rem}
   .top .kick{margin-top:1.4rem}
+  .now-lead h2,.nr-t{font-family:'Frank Ruhl Libre',serif;letter-spacing:0}
+  .now-lead h2{font-weight:900}
+  .nr-t{font-size:1.12rem;font-weight:700}
+  .now-when,.nr-w{font-family:'Frank Ruhl Libre',serif;letter-spacing:0;text-transform:none;font-size:.85rem}
+  .now-open{font-size:1.02rem;line-height:1.7}
+  /* one piece so far: picture beside its words, not half a band left empty */
+  .now.solo{grid-template-columns:1fr}
+  .now.solo .now-lead{display:grid;grid-template-columns:minmax(0,14rem) minmax(0,1fr);
+        gap:clamp(1rem,3vw,2rem);align-items:center}
+  .now.solo .now-lead figure{margin:0}
+  @media(max-width:560px){.now.solo .now-lead{grid-template-columns:1fr}}
   .pchips{display:flex;flex-wrap:wrap;gap:.5rem;padding-bottom:clamp(2rem,5vw,3rem)}
   .pchips a{border:1px solid var(--parchment-edge);border-radius:999px;padding:.45rem .9rem;color:var(--ink);font-size:.95rem}
   .pchips a:hover{border-color:var(--gold-bright);color:var(--royal);background:var(--parchment-deep)}
@@ -335,7 +427,8 @@ def main():
         if lab and lab not in labs:
             labs.append(lab)
     kicker = "השבוע · " + " · ".join(labs) + " · שבת קודש " + hd
-    first, hasfirst = feature_html()
+    first, hasfirst, shown = feature_html()
+    now = new_writing(skip=shown)
     chips, ndepts = depts()
     n = len(arts)
     page = TEMPLATE
@@ -343,7 +436,7 @@ def main():
                  "FIRST": first, "HASFIRST": hasfirst, "KICKER": esc(kicker),
                  "LEAD": lead_html(lead, why[lead["slug"]]),
                  "CARDS": "".join(card_html(a, why[a["slug"]]) for a in cards),
-                 "CHIPS": chips, "WEEK": wk["w"]}.items():
+                 "CHIPS": chips, "WEEK": wk["w"], "NOW": now}.items():
         page = page.replace("{{%s}}" % k, v)
     old = io.open(os.path.join(HE, "index.html"), encoding="utf-8", newline="").read()
     # keep the network block, credit and install code the site-wide tools stamp in
@@ -380,7 +473,7 @@ TEMPLATE = """<!DOCTYPE html><html lang="he" dir="rtl"><head>
   <p class="kick" id="kick">{{KICKER}}</p>
   <div id="lead">{{LEAD}}</div>
   </div></div>
-  <p class="kick">עוד לשבוע הזה</p>
+{{NOW}}  <p class="kick">עוד לשבוע הזה</p>
   <div class="row reveal" id="cards">{{CARDS}}</div>
   <p class="kick">מדורים</p>
   <div class="pchips">{{CHIPS}}</div>
