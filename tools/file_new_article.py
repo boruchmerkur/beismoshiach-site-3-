@@ -32,6 +32,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NEW = {
     "many-waters":          (["9-kislev", "10-kislev", "mitteler-rebbe"], None),
     "the-peaceful-warrior": (["19-kislev", "mitteler-rebbe", "moshiach-geula"], "yud-tes-kislev"),
+    "when-the-moon-draws-near": (["19-kislev", "chanuka", "moshiach-geula"], "yud-tes-kislev"),
 }
 
 AUTHOR_PAGES = {"Rabbi Boruch Merkur": "authors/rabbi-boruch-merkur.html"}
