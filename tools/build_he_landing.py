@@ -237,9 +237,10 @@ def feature_html():
     the piece has a Hebrew page of its own."""
     f = getattr(B, "FEATURE", None)
     fs = f if isinstance(f, list) else ([f] if f else [])
+    today = datetime.date.today().isoformat()
     out = []
     for f in fs:
-        if not f.get("first"):
+        if not f.get("first") or (f.get("until") and f["until"] < today):
             continue
         slug = f["href"].rsplit("/", 1)[-1][:-5]
         p = os.path.join(ART, slug + ".html")
@@ -250,20 +251,25 @@ def feature_html():
         pull = text((re.search(r'<p class="entry-pull">(.*?)</p>', s, re.S) or [None, ""])[1])
         when = text((re.search(r'<div class="entry-eyebrow">(.*?)</div>', s, re.S) or [None, ""])[1])
         until = f.get("until") or ""
-        img = ('<figure style="max-width:15rem;justify-self:center"><img src="../%s" alt="" loading="eager" '
-               'fetchpriority="high"></figure>' % esc(f["img"])) if f.get("img") else ""
+        img = ('<figure><img src="../%s" alt="" loading="eager" fetchpriority="high"></figure>'
+               % esc(f["img"])) if f.get("img") else ""
         by = "הרב ברוך מערקור" if "Merkur" in (f.get("meta") or "") else ""
         u = ' data-until="%s"' % until if until else ""
-        out.append('  <p class="kick"%s>%s</p>\n  <a class="feature first" href="articles/%s.html"%s>%s'
-                   '<div class="feat-txt"><h2>%s</h2><p class="dek">%s</p><p class="meta">%s</p></div></a>\n'
-                   % (u, esc(when), esc(slug), u, img, esc(t), esc(pull), esc(by)))
+        out.append('<a class="feature first" href="articles/%s.html"%s>%s<div class="feat-txt">'
+                   '<span class="why">%s</span><h2>%s</h2><p class="dek">%s</p><p class="meta">%s</p></div></a>'
+                   % (esc(slug), u, img, esc(when), esc(t), esc(pull), esc(by)))
     if not out:
         return "", "", set()
+    # His pieces at the head of the page sit side by side, each picture beside
+    # its words, so the week's lead still reaches the first screen.
+    html_ = '  <div class="firsts%s">%s</div>\n' % ("" if len(out) > 1 else " one", "".join(out))
     js = ("<script>(function(){var t=new Date(),d=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+"
           "('0'+t.getDate()).slice(-2);document.querySelectorAll('[data-until]').forEach(function(e){if(d>e."
-          "getAttribute('data-until'))e.style.display='none';});var m=document.querySelector('main.wk');if(m&&!"
-          "[].some.call(document.querySelectorAll('.feature.first'),function(e){return e.style.display!=='none';}))"
+          "getAttribute('data-until'))e.style.display='none';});var v=[].filter.call(document.querySelectorAll("
+          "'.feature.first'),function(e){return e.style.display!=='none';}),m=document.querySelector('main.wk'),"
+          "w=document.querySelector('.firsts');if(w&&v.length<2)w.classList.add('one');if(m&&!v.length)"
           "m.classList.remove('has-first');})();</script>\n")
+    out = [html_]
     shown = {f["href"].rsplit("/", 1)[-1][:-5] for f in fs
              if f.get("first") and (f.get("until") or "9") >= datetime.date.today().isoformat()}
     return "".join(out) + "  " + js, " has-first", shown
@@ -406,6 +412,23 @@ RTL = """<style>
         gap:clamp(1rem,3vw,2rem);align-items:center}
   .now.solo .now-lead figure{margin:0}
   @media(max-width:560px){.now.solo .now-lead{grid-template-columns:1fr}}
+  /* his pieces at the head: a pair, each picture beside its words */
+  .firsts{display:grid;grid-template-columns:1fr 1fr;gap:clamp(1rem,2.5vw,2rem);
+        padding:1rem 0 1.4rem;border-bottom:1px solid var(--rule)}
+  .firsts .feature{grid-template-columns:minmax(7rem,10rem) minmax(0,1fr);gap:1.1rem;align-items:start;
+        padding:0;border-bottom:0}
+  .firsts .feature h2{font-size:clamp(1.35rem,2.1vw,1.8rem);line-height:1.15;margin:0 0 .5rem}
+  .firsts .feature .dek{font-size:1rem;line-height:1.65;margin:0 0 .5rem;
+        display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;line-clamp:5;overflow:hidden}
+  .firsts .feature .why{margin-bottom:.4rem}
+  .firsts.one{grid-template-columns:1fr}
+  .firsts.one .feature{grid-template-columns:minmax(9rem,13rem) minmax(0,40rem)}
+  @media(max-width:900px){.firsts{grid-template-columns:1fr}}
+  @media(max-width:560px){.firsts .feature{grid-template-columns:6.5rem minmax(0,1fr)}
+    .firsts .feature figure{order:0}}
+  .wk.has-first .top .kick{margin-top:1.2rem}
+  .wk.has-first .lead{grid-template-columns:.8fr 1.2fr}
+  .lead{align-items:start}      /* the headline at the top beside a tall photograph, not floated mid-way down */
   .pchips{display:flex;flex-wrap:wrap;gap:.5rem;padding-bottom:clamp(2rem,5vw,3rem)}
   .pchips a{border:1px solid var(--parchment-edge);border-radius:999px;padding:.45rem .9rem;color:var(--ink);font-size:.95rem}
   .pchips a:hover{border-color:var(--gold-bright);color:var(--royal);background:var(--parchment-deep)}

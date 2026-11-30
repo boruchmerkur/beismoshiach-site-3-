@@ -224,6 +224,23 @@
         gap:clamp(1rem,3vw,2rem);align-items:center}
   .now.solo .now-lead figure{margin:0}
   @media(max-width:560px){.now.solo .now-lead{grid-template-columns:1fr}}
+  /* his pieces at the head: a pair, each picture beside its words */
+  .firsts{display:grid;grid-template-columns:1fr 1fr;gap:clamp(1rem,2.5vw,2rem);
+        padding:1rem 0 1.4rem;border-bottom:1px solid var(--rule)}
+  .firsts .feature{grid-template-columns:minmax(7rem,10rem) minmax(0,1fr);gap:1.1rem;align-items:start;
+        padding:0;border-bottom:0}
+  .firsts .feature h2{font-size:clamp(1.35rem,2.1vw,1.8rem);line-height:1.15;margin:0 0 .5rem}
+  .firsts .feature .dek{font-size:1rem;line-height:1.65;margin:0 0 .5rem;
+        display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;line-clamp:5;overflow:hidden}
+  .firsts .feature .why{margin-bottom:.4rem}
+  .firsts.one{grid-template-columns:1fr}
+  .firsts.one .feature{grid-template-columns:minmax(9rem,13rem) minmax(0,40rem)}
+  @media(max-width:900px){.firsts{grid-template-columns:1fr}}
+  @media(max-width:560px){.firsts .feature{grid-template-columns:6.5rem minmax(0,1fr)}
+    .firsts .feature figure{order:0}}
+  .wk.has-first .top .kick{margin-top:1.2rem}
+  .wk.has-first .lead{grid-template-columns:.8fr 1.2fr}
+  .lead{align-items:start}      /* the headline at the top beside a tall photograph, not floated mid-way down */
   .pchips{display:flex;flex-wrap:wrap;gap:.5rem;padding-bottom:clamp(2rem,5vw,3rem)}
   .pchips a{border:1px solid var(--parchment-edge);border-radius:999px;padding:.45rem .9rem;color:var(--ink);font-size:.95rem}
   .pchips a:hover{border-color:var(--gold-bright);color:var(--royal);background:var(--parchment-deep)}
@@ -233,11 +250,8 @@
 <header class="bm-topbar"><div class="bm-inner"><a class="bm-wordmark" href="../he/">בית משיח<span class="bm-tld"> · עברית</span></a><nav><a href="../he/">ראשי</a><a href="../he/topics.html">מדורים</a><a href="../he/search.html">חיפוש</a><a class="langsw" href="../index.html">English</a></nav></div></header>
 <main class="wk has-first" data-week="2026-12-05">
   <div class="head"><h1>בית משיח</h1><p>שבועון חב״ד · 3,394 כתבות מגליונות תשע״ב–תשע״ט · <a href="search.html">חיפוש בארכיון</a> · <a href="topics.html">158 מדורים</a></p></div>
-  <p class="kick" data-until="2026-12-02">י״ט כסלו תשפ״ז</p>
-  <a class="feature first" href="articles/the-peaceful-warrior.html" data-until="2026-12-02"><figure style="max-width:15rem;justify-self:center"><img src="../storage/featured/rebbe-smiling.jpg" alt="" loading="eager" fetchpriority="high"></figure><div class="feat-txt"><h2>הלוחם בשלום</h2><p class="dek">משיח נלחם מלחמות ה׳ ומנצח, כותב הרמב״ם. ואדמו״ר האמצעי מבאר שהוא לוחם של שלום: הוא מנצח בלי מלחמה כלל, כלשון הפסוק ״פדה בשלום נפשי״, שאמר אדמו״ר הזקן בשעה שיצא לחירות בי״ט כסלו.</p><p class="meta">הרב ברוך מערקור</p></div></a>
-  <p class="kick" data-until="2026-12-12">כ׳ כסלו תשפ״ז</p>
-  <a class="feature first" href="articles/when-the-moon-draws-near.html" data-until="2026-12-12"><figure style="max-width:15rem;justify-self:center"><img src="../storage/featured/moon-near-sun.jpg" alt="" loading="eager" fetchpriority="high"></figure><div class="feat-txt"><h2>כשהלבנה מתקרבת אל החמה</h2><p class="dek">בשבת פרשת וישלח תשנ״ב שאל הרבי מדוע י״ט כסלו וחנוכה חלים בחציו של החודש שבו הלבנה במיעוטה. ותשובתו: הלבנה קטנה כשהיא מתקרבת אל החמה, בדרכה אל היום שבו יהיה אורה כאור החמה.</p><p class="meta">הרב ברוך מערקור</p></div></a>
-  <script>(function(){var t=new Date(),d=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2);document.querySelectorAll('[data-until]').forEach(function(e){if(d>e.getAttribute('data-until'))e.style.display='none';});var m=document.querySelector('main.wk');if(m&&![].some.call(document.querySelectorAll('.feature.first'),function(e){return e.style.display!=='none';}))m.classList.remove('has-first');})();</script>
+  <div class="firsts"><a class="feature first" href="articles/the-peaceful-warrior.html" data-until="2026-12-02"><figure><img src="../storage/featured/rebbe-smiling.jpg" alt="" loading="eager" fetchpriority="high"></figure><div class="feat-txt"><span class="why">י״ט כסלו תשפ״ז</span><h2>הלוחם בשלום</h2><p class="dek">משיח נלחם מלחמות ה׳ ומנצח, כותב הרמב״ם. ואדמו״ר האמצעי מבאר שהוא לוחם של שלום: הוא מנצח בלי מלחמה כלל, כלשון הפסוק ״פדה בשלום נפשי״, שאמר אדמו״ר הזקן בשעה שיצא לחירות בי״ט כסלו.</p><p class="meta">הרב ברוך מערקור</p></div></a><a class="feature first" href="articles/when-the-moon-draws-near.html" data-until="2026-12-12"><figure><img src="../storage/featured/moon-near-sun.jpg" alt="" loading="eager" fetchpriority="high"></figure><div class="feat-txt"><span class="why">כ׳ כסלו תשפ״ז</span><h2>כשהלבנה מתקרבת אל החמה</h2><p class="dek">בשבת פרשת וישלח תשנ״ב שאל הרבי מדוע י״ט כסלו וחנוכה חלים בחציו של החודש שבו הלבנה במיעוטה. ותשובתו: הלבנה קטנה כשהיא מתקרבת אל החמה, בדרכה אל היום שבו יהיה אורה כאור החמה.</p><p class="meta">הרב ברוך מערקור</p></div></a></div>
+  <script>(function(){var t=new Date(),d=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2);document.querySelectorAll('[data-until]').forEach(function(e){if(d>e.getAttribute('data-until'))e.style.display='none';});var v=[].filter.call(document.querySelectorAll('.feature.first'),function(e){return e.style.display!=='none';}),m=document.querySelector('main.wk'),w=document.querySelector('.firsts');if(w&&v.length<2)w.classList.add('one');if(m&&!v.length)m.classList.remove('has-first');})();</script>
   <div class="top"><div class="top-a">
   <p class="kick" id="kick">השבוע · י״ט כסלו · פרשת וישב · חנוכה · שבת קודש כ״ה כסלו תשפ״ז</p>
   <div id="lead"><a class="lead" href="articles/102405076961.html"><figure class="lead-shot"><img src="../storage/images2/997/997%20%20%20%20%20%20.jpg" alt="" loading="eager" fetchpriority="high"></figure><div class="lead-txt"><span class="why">י״ט כסלו</span><h1>כיצד הודיע הרבי בהתוועדות י”ט כסלו לפני 40 שנה, על השליחות המיוחדת לארץ הקודש…</h1><p class="dek">בי”ט בכסלו תשל”ו, זכיתי להיות בהתוועדות עם הרבי. בסוף ההתוועדות, בשעת לילה מאוחרת, הרבי סגר את העיניים ואמר שעכשיו הגיע הזמן לשלוח ‘עדה קדושה’ לירושלים עיה”ק ולצפת עיה”ק — עשרה לצפת ועשרה לירושלים — כדי לבנות את הארץ בגשמיות וברוחניות. הרבי הוסיף, כי מי שמוכן לשליחות זו, שירשום את שמו במזכירות.</p><p class="meta">בשליחות המלך · #997 · 2015</p></div></a></div>
