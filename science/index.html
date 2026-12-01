@@ -59,7 +59,9 @@
      the reader can see which is which without the grid breaking into two. */
   .card.wire figure{border-top:2px solid var(--gold-bright)}
   .card.wire.txt{border-left-color:var(--ink-soft)}
-  .card.vid figure{position:relative}
+  .card.vid figure,.feat.vid figure{position:relative}
+  .feat.vid figure::after{content:"";position:absolute;left:1rem;bottom:1rem;width:3.4rem;height:3.4rem;
+        border-radius:50%;background:rgba(20,16,10,.72) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M9 6.5v11l9-5.5z'/%3E%3C/svg%3E") center/62% no-repeat}
   .card.vid figure::after{content:"";position:absolute;left:.7rem;bottom:.7rem;width:2.4rem;height:2.4rem;
         border-radius:50%;background:rgba(20,16,10,.72) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M9 6.5v11l9-5.5z'/%3E%3C/svg%3E") center/62% no-repeat}
   /* A video card plays where the reader is (his word, 29 November 2026): the
@@ -726,7 +728,7 @@
       vp.addEventListener('click', function(e){ if(e.target === vp) vpClose(); });
       document.addEventListener('keydown', function(e){ if(e.key === 'Escape') vpClose(); });
     }
-    var h3 = card.querySelector('h3'), title = h3 ? h3.textContent : 'Video';
+    var h3 = card.querySelector('h3, h2'), title = h3 ? h3.textContent : 'Video';
     vp.querySelector('.vp-box').className = 'vp-box' + (card.getAttribute('data-tall') ? '' : ' wide');
     var f = vp.querySelector('iframe');
     f.title = title;
@@ -739,12 +741,15 @@
     document.documentElement.style.overflow = 'hidden';
     vp.querySelector('.vp-x').focus();
   }
-  grid.addEventListener('click', function(e){
+  function vpClick(e){
     var c = e.target.closest('a[data-vid]');
     if(!c || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     vpOpen(c);
-  });
+  }
+  grid.addEventListener('click', vpClick);
+  /* the featured slot plays the same way when it holds a video */
+  document.getElementById('feat').addEventListener('click', vpClick);
 
   var archP = fetch('/assets/science.json?v=' + Date.now()).then(function(r){ return r.json(); })
     .catch(function(){ return { items: [] }; });
@@ -757,7 +762,7 @@
     });
     var w = res[1];
     wireOk = !!(w && w.items);
-    var wire = wireOk ? w.items.map(function(i){
+    var wire = wireOk ? w.items.filter(function(i){ return !i.vid || i.vid !== window.__pinVid; }).map(function(i){
       return { kind:'wire', t:i.title, blurb:i.sum, link:i.link, img:i.img,
                imgRaw:i.imgRaw, ts:i.ts, src:i.src, read:i.read,
                lane:i.lane, video:i.video, vid:i.vid, tall:i.tall };
@@ -784,9 +789,26 @@
    Adding pieces to the pool lengthens the cycle rather than reshuffling it —
    the pool is ordered by slug at build time, not by date scraped. */
 (function(){
-  var POOL = [{"s": "from-sputnik-to-spot-1", "t": "From Sputnik to SPOT", "img": "storage/images-4/1047/1047 From Sputnik to SPOT.jpg", "blurb": "As we promised last year, Parshas Mishpatim, 5776, that since we are entering the 25th year of SIP (“Swords into Plowshares”) we will be running a series of articles on the latest developments in this area.", "a": "Beis Moshiach (staff)", "date": "December 7, 2016", "iss": "1047"}, {"s": "from-sputnik-to-spot-part-2", "t": "From Sputnik to SPOT * Part 2", "img": "storage/images-4/1048/Zika Risk Map.jpg", "blurb": "Swords Into Plowshares – the 25 th year By Prof. Shimon Silman, RYAL Institute and...", "a": "Beis Moshiach (staff)", "date": "December 13, 2016", "iss": "1048"}, {"s": "he-does-wonders-until-there-is-no-number", "t": "“He Does Wonders Until There Is No Number”", "img": "storage/images-4/1040/1040 UNTIL THERE IS NO NUMBER.jpg", "blurb": "The Tzemach Tzedek’s Maamer on √2 Translation and comments by Prof. Shimon S...", "a": "Beis Moshiach (staff)", "date": "September 27, 2016", "iss": "1040"}, {"s": "how-deadly-cruise-missiles-became-the-lifesaving-cyberknife", "t": "How Deadly Cruise Missiles Became the Lifesaving “CyberKnife”", "img": "storage/images7/CyberKnife.png", "blurb": "Radiation and radioactive materials have been used in medical procedures for decades. Especially in the case of a brain tumor, radiation has the obvious advantage of eliminating the need to open the patient’s skull to operate on his brain —", "a": "Prof. Shimon Silman", "date": "September 5, 2019", "iss": "1181"}, {"s": "moshiachand-scienceon-har-hatzofim", "t": "Moshiach—and Science—on Har Hatzofim", "img": "storage/images-5/1071/Yakov Guggenheim.JPG", "blurb": "They came together on Har HaTzofim (Mount Scopus) with the Har HaBayis in full view to contribute what is hoped to be the final “stone” in the construction of the Third Beis HaMikdash. Who were they and what was their stone? They were Jewis", "a": "Beis Moshiach (staff)", "date": "June 7, 2017", "iss": "1071"}, {"s": "putin-and-plowshares-part-1", "t": "Putin and Plowshares - Part 1", "img": "storage/images7/1152/Berel-Lazar-vladimir-putin-chanukka.jpg", "blurb": "By Prof. Shimon Silman, RYAL Institute and Touro College I t is now 27 years since the Rebbe...", "a": "Beis Moshiach (staff)", "date": "January 31, 2019", "iss": "1152"}, {"s": "putin-and-plowshares-part-2", "t": "Putin and Plowshares Part 2", "img": "storage/images7/1155/Putin.jpg", "blurb": "By Prof. Shimon Silman, RYAL Institute and Touro College", "a": "Beis Moshiach (staff)", "date": "February 21, 2019", "iss": "1155"}, {"s": "swords-into-plowshares-1", "t": "Swords into Plowshares", "img": "storage/images-4/1033/1033 UNswords.jpg", "blurb": "The 25 th year * Dual Use in the USA By Prof. Shimon Silman, RYAL Institute and Touro College ...", "a": "Beis Moshiach (staff)", "date": "August 10, 2016", "iss": "1033"}, {"s": "swords-into-plowshares-2", "t": "Swords into Plowshares", "img": "storage/images7/1138/Port Aktau nuclear.jpg", "blurb": "Kazakhstan: transformation of the largest known WMD stockpile in history", "a": "Beis Moshiach (staff)", "date": "October 24, 2018", "iss": "1138"}, {"s": "swords-into-plowshares-part-2", "t": "Swords into Plowshares • Part 2", "img": "storage/images7/1139/Central Reference Laboratory.jpg", "blurb": "Kazakhstan: Bioweapons to Biomedicines", "a": "Beis Moshiach (staff)", "date": "October 31, 2018", "iss": "1139"}, {"s": "swords-into-plowshares-the-swords-of-south-africa", "t": "Swords into Plowshares - The Swords of South Africa", "img": "storage/images-4/1038/1038 South Africa.jpg", "blurb": "By Prof. Shimon Silman, RYAL Institute and Touro College When we talk of Swords into Plowshares...", "a": "Beis Moshiach (staff)", "date": "September 13, 2016", "iss": "1038"}, {"s": "the-eyes-were-given-permission-to-see", "t": "\"The Eyes Were Given Permission to See…”", "img": "storage/images7/1175 Permission to See.png", "blurb": "3 million Americans suffer chronic visual impairments. But now, a technology used in the Persian Gulf War has been transformed into a visual aid to help them see. .", "a": "Beis Moshiach (staff)", "date": "July 25, 2019", "iss": "1175"}, {"s": "what-will-your-next-move-be", "t": "What Will Your Next Move Be?", "img": "storage/images7/Your Next Move.png", "blurb": "Ideas, resources, and inspiration for reaching out to scientists, bochurim, kids, laypeople, Bnei Torah, and more…", "a": "Beis Moshiach (staff)", "date": "August 29, 2019", "iss": "1180"}];
-  if (!POOL.length) return;
+  var POOL = [{"s": "from-sputnik-to-spot-1", "t": "From Sputnik to SPOT", "img": "storage/images-4/1047/1047 From Sputnik to SPOT.jpg", "blurb": "As we promised last year, Parshas Mishpatim, 5776, that since we are entering the 25th year of SIP (“Swords into Plowshares”) we will be running a series of articles on the latest developments in this area.", "a": "Beis Moshiach (staff)", "date": "December 7, 2016", "iss": "1047"}, {"s": "from-sputnik-to-spot-part-2", "t": "From Sputnik to SPOT * Part 2", "img": "storage/images-4/1048/Zika Risk Map.jpg", "blurb": "Swords Into Plowshares – the 25 th year By Prof. Shimon Silman, RYAL Institute and...", "a": "Beis Moshiach (staff)", "date": "December 13, 2016", "iss": "1048"}, {"s": "he-does-wonders-until-there-is-no-number", "t": "“He Does Wonders Until There Is No Number”", "img": "storage/images-4/1040/1040 UNTIL THERE IS NO NUMBER.jpg", "blurb": "The Tzemach Tzedek’s Maamer on √2 Translation and comments by Prof. Shimon S...", "a": "Beis Moshiach (staff)", "date": "September 27, 2016", "iss": "1040"}, {"s": "how-deadly-cruise-missiles-became-the-lifesaving-cyberknife", "t": "How Deadly Cruise Missiles Became the Lifesaving “CyberKnife”", "img": "storage/images7/CyberKnife.png", "blurb": "Radiation and radioactive materials have been used in medical procedures for decades. Especially in the case of a brain tumor, radiation has the obvious advantage of eliminating the need to open the patient’s skull to operate on his brain —", "a": "Prof. Shimon Silman", "date": "September 5, 2019", "iss": "1181"}, {"s": "moshiachand-scienceon-har-hatzofim", "t": "Moshiach—and Science—on Har Hatzofim", "img": "storage/images-5/1071/Yakov Guggenheim.JPG", "blurb": "They came together on Har HaTzofim (Mount Scopus) with the Har HaBayis in full view to contribute what is hoped to be the final “stone” in the construction of the Third Beis HaMikdash. Who were they and what was their stone? They were Jewis", "a": "Beis Moshiach (staff)", "date": "June 7, 2017", "iss": "1071"}, {"s": "putin-and-plowshares-part-1", "t": "Putin and Plowshares - Part 1", "img": "storage/images7/1152/Berel-Lazar-vladimir-putin-chanukka.jpg", "blurb": "By Prof. Shimon Silman, RYAL Institute and Touro College I t is now 27 years since the Rebbe...", "a": "Beis Moshiach (staff)", "date": "January 31, 2019", "iss": "1152"}, {"s": "putin-and-plowshares-part-2", "t": "Putin and Plowshares Part 2", "img": "storage/images7/1155/Putin.jpg", "blurb": "By Prof. Shimon Silman, RYAL Institute and Touro College", "a": "Beis Moshiach (staff)", "date": "February 21, 2019", "iss": "1155"}, {"s": "swords-into-plowshares-1", "t": "Swords into Plowshares", "img": "storage/images-4/1033/1033 UNswords.jpg", "blurb": "The 25 th year * Dual Use in the USA By Prof. Shimon Silman, RYAL Institute and Touro College ...", "a": "Beis Moshiach (staff)", "date": "August 10, 2016", "iss": "1033"}, {"s": "swords-into-plowshares-2", "t": "Swords into Plowshares", "img": "storage/images7/1138/Port Aktau nuclear.jpg", "blurb": "Kazakhstan: transformation of the largest known WMD stockpile in history", "a": "Beis Moshiach (staff)", "date": "October 24, 2018", "iss": "1138"}, {"s": "swords-into-plowshares-part-2", "t": "Swords into Plowshares • Part 2", "img": "storage/images7/1139/Central Reference Laboratory.jpg", "blurb": "Kazakhstan: Bioweapons to Biomedicines", "a": "Beis Moshiach (staff)", "date": "October 31, 2018", "iss": "1139"}, {"s": "swords-into-plowshares-the-swords-of-south-africa", "t": "Swords into Plowshares - The Swords of South Africa", "img": "storage/images-4/1038/1038 South Africa.jpg", "blurb": "By Prof. Shimon Silman, RYAL Institute and Touro College When we talk of Swords into Plowshares...", "a": "Beis Moshiach (staff)", "date": "September 13, 2016", "iss": "1038"}, {"s": "the-eyes-were-given-permission-to-see", "t": "\"The Eyes Were Given Permission to See…”", "img": "storage/images7/1175 Permission to See.png", "blurb": "3 million Americans suffer chronic visual impairments. But now, a technology used in the Persian Gulf War has been transformed into a visual aid to help them see. .", "a": "Beis Moshiach (staff)", "date": "July 25, 2019", "iss": "1175"}, {"s": "what-will-your-next-move-be", "t": "What Will Your Next Move Be?", "img": "storage/images7/Your Next Move.png", "blurb": "Ideas, resources, and inspiration for reaching out to scientists, bochurim, kids, laypeople, Bnei Torah, and more…", "a": "Beis Moshiach (staff)", "date": "August 29, 2019", "iss": "1180"}], PIN = {"vid": "IgTCiqn5GKc", "tall": true, "t": "Why Wave-Particle Duality Points to the Messiah", "blurb": "Daniel sees the Messiah coming with the clouds of heaven. Zechariah sees him humble, riding on a donkey. Physics has discovered that light also expresses itself in two seemingly opposite ways: wave and particle. And in Hebrew, even “cloud” and “donkey” converge numerically on Mashiach ben David. Two prophecies. Two forms. One Messiah.", "kick": "Video · Gal Einai", "meta": "Rav Yitzchak Ginsburgh  ·  Gal Einai", "link": "https://www.youtube.com/shorts/IgTCiqn5GKc", "img": "https://i.ytimg.com/vi/IgTCiqn5GKc/maxresdefault.jpg", "until": "2026-12-12"};
   var band = document.getElementById('featband');
+  /* the editor's pin holds the slot through its last day, on the reader's date */
+  var t = new Date(), today = t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2);
+  if (PIN && (!PIN.until || today <= PIN.until)) {
+    var pa = document.getElementById('feat'), pimg = document.getElementById('feat-img');
+    window.__pinVid = PIN.vid;   /* so the grid does not show it a second time */
+    pa.href = PIN.link; pa.className = 'feat vid';
+    pa.setAttribute('data-vid', PIN.vid);
+    if (PIN.tall) pa.setAttribute('data-tall', '1');
+    pimg.onerror = function(){ pimg.onerror = null; pimg.src = 'https://i.ytimg.com/vi/' + PIN.vid + '/hqdefault.jpg'; };
+    pimg.src = PIN.img; pimg.alt = '';
+    document.getElementById('feat-kick').textContent = PIN.kick;
+    document.getElementById('feat-title').textContent = PIN.t;
+    document.getElementById('feat-blurb').textContent = PIN.blurb;
+    document.getElementById('feat-meta').textContent = PIN.meta;
+    band.hidden = false;
+    return;
+  }
+  if (!POOL.length) return;
   var slot = Math.floor(Date.now() / 864e5 / 3.5);   /* 3.5 days = twice a week */
   var it = POOL[((slot % POOL.length) + POOL.length) % POOL.length];
   var a = document.getElementById('feat');

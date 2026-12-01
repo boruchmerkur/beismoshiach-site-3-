@@ -18,6 +18,25 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SECTIONS = os.environ.get("CONV_SECTIONS") or os.path.join(ROOT, "tools", "sections.html")
 OUT = os.path.join(ROOT, "science", "index.html")
 
+# The editor's pin for the featured slot. While it stands (through "until",
+# on the visitor's date) it holds the slot; after, the twice-weekly rotation
+# resumes by itself. None for no pin. 1 December 2026, his pick: Gal Einai's
+# short on wave-particle duality, the "clouds of heaven / riding on a donkey"
+# reading he sent on 29 November. Title and text are the channel's own.
+FEATURED_PIN = {
+    "vid": "IgTCiqn5GKc", "tall": True,
+    "t": "Why Wave-Particle Duality Points to the Messiah",
+    "blurb": ("Daniel sees the Messiah coming with the clouds of heaven. Zechariah sees him humble, riding on a "
+              "donkey. Physics has discovered that light also expresses itself in two seemingly opposite ways: "
+              "wave and particle. And in Hebrew, even “cloud” and “donkey” converge numerically "
+              "on Mashiach ben David. Two prophecies. Two forms. One Messiah."),
+    "kick": "Video · Gal Einai",
+    "meta": "Rav Yitzchak Ginsburgh  ·  Gal Einai",
+    "link": "https://www.youtube.com/shorts/IgTCiqn5GKc",
+    "img": "https://i.ytimg.com/vi/IgTCiqn5GKc/maxresdefault.jpg",
+    "until": "2026-12-12",
+}
+
 raw = io.open(SECTIONS, encoding="utf-8").read()
 TIMELINE = raw.split("<!--TIMELINE-->")[1].split("<!--NOTE-->")[0].strip()
 NOTE = raw.split("<!--NOTE-->")[1].split("<!--PAIRS-->")[0].strip()
@@ -114,7 +133,9 @@ PAGE = r"""<!DOCTYPE html><html lang="en"><head>
      the reader can see which is which without the grid breaking into two. */
   .card.wire figure{border-top:2px solid var(--gold-bright)}
   .card.wire.txt{border-left-color:var(--ink-soft)}
-  .card.vid figure{position:relative}
+  .card.vid figure,.feat.vid figure{position:relative}
+  .feat.vid figure::after{content:"";position:absolute;left:1rem;bottom:1rem;width:3.4rem;height:3.4rem;
+        border-radius:50%;background:rgba(20,16,10,.72) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M9 6.5v11l9-5.5z'/%3E%3C/svg%3E") center/62% no-repeat}
   .card.vid figure::after{content:"";position:absolute;left:.7rem;bottom:.7rem;width:2.4rem;height:2.4rem;
         border-radius:50%;background:rgba(20,16,10,.72) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M9 6.5v11l9-5.5z'/%3E%3C/svg%3E") center/62% no-repeat}
   /* A video card plays where the reader is (his word, 29 November 2026): the
@@ -494,7 +515,7 @@ PAGE = r"""<!DOCTYPE html><html lang="en"><head>
       vp.addEventListener('click', function(e){ if(e.target === vp) vpClose(); });
       document.addEventListener('keydown', function(e){ if(e.key === 'Escape') vpClose(); });
     }
-    var h3 = card.querySelector('h3'), title = h3 ? h3.textContent : 'Video';
+    var h3 = card.querySelector('h3, h2'), title = h3 ? h3.textContent : 'Video';
     vp.querySelector('.vp-box').className = 'vp-box' + (card.getAttribute('data-tall') ? '' : ' wide');
     var f = vp.querySelector('iframe');
     f.title = title;
@@ -507,12 +528,15 @@ PAGE = r"""<!DOCTYPE html><html lang="en"><head>
     document.documentElement.style.overflow = 'hidden';
     vp.querySelector('.vp-x').focus();
   }
-  grid.addEventListener('click', function(e){
+  function vpClick(e){
     var c = e.target.closest('a[data-vid]');
     if(!c || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     vpOpen(c);
-  });
+  }
+  grid.addEventListener('click', vpClick);
+  /* the featured slot plays the same way when it holds a video */
+  document.getElementById('feat').addEventListener('click', vpClick);
 
   var archP = fetch('/assets/science.json?v=' + Date.now()).then(function(r){ return r.json(); })
     .catch(function(){ return { items: [] }; });
@@ -525,7 +549,7 @@ PAGE = r"""<!DOCTYPE html><html lang="en"><head>
     });
     var w = res[1];
     wireOk = !!(w && w.items);
-    var wire = wireOk ? w.items.map(function(i){
+    var wire = wireOk ? w.items.filter(function(i){ return !i.vid || i.vid !== window.__pinVid; }).map(function(i){
       return { kind:'wire', t:i.title, blurb:i.sum, link:i.link, img:i.img,
                imgRaw:i.imgRaw, ts:i.ts, src:i.src, read:i.read,
                lane:i.lane, video:i.video, vid:i.vid, tall:i.tall };
@@ -552,9 +576,26 @@ PAGE = r"""<!DOCTYPE html><html lang="en"><head>
    Adding pieces to the pool lengthens the cycle rather than reshuffling it —
    the pool is ordered by slug at build time, not by date scraped. */
 (function(){
-  var POOL = __FEATPOOL__;
-  if (!POOL.length) return;
+  var POOL = __FEATPOOL__, PIN = __FEATPIN__;
   var band = document.getElementById('featband');
+  /* the editor's pin holds the slot through its last day, on the reader's date */
+  var t = new Date(), today = t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2);
+  if (PIN && (!PIN.until || today <= PIN.until)) {
+    var pa = document.getElementById('feat'), pimg = document.getElementById('feat-img');
+    window.__pinVid = PIN.vid;   /* so the grid does not show it a second time */
+    pa.href = PIN.link; pa.className = 'feat vid';
+    pa.setAttribute('data-vid', PIN.vid);
+    if (PIN.tall) pa.setAttribute('data-tall', '1');
+    pimg.onerror = function(){ pimg.onerror = null; pimg.src = 'https://i.ytimg.com/vi/' + PIN.vid + '/hqdefault.jpg'; };
+    pimg.src = PIN.img; pimg.alt = '';
+    document.getElementById('feat-kick').textContent = PIN.kick;
+    document.getElementById('feat-title').textContent = PIN.t;
+    document.getElementById('feat-blurb').textContent = PIN.blurb;
+    document.getElementById('feat-meta').textContent = PIN.meta;
+    band.hidden = false;
+    return;
+  }
+  if (!POOL.length) return;
   var slot = Math.floor(Date.now() / 864e5 / 3.5);   /* 3.5 days = twice a week */
   var it = POOL[((slot % POOL.length) + POOL.length) % POOL.length];
   var a = document.getElementById('feat');
@@ -636,7 +677,8 @@ import json as _json
 page = (PAGE.replace("__TIMELINE__", TIMELINE)
             .replace("__NOTE__", NOTE)
             .replace("__PAIRS__", PAIRS)
-            .replace("__FEATPOOL__", _json.dumps(featured_pool(), ensure_ascii=False)))
+            .replace("__FEATPOOL__", _json.dumps(featured_pool(), ensure_ascii=False))
+            .replace("__FEATPIN__", _json.dumps(FEATURED_PIN, ensure_ascii=False)))
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 io.open(OUT, "w", encoding="utf-8").write(page)
