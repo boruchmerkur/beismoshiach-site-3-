@@ -2,10 +2,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Art for Many Waters</title>
 <style>
-  :root{--paper:#FFFCF2;--ink:#161A17;--soft:#6b665c;--rule:#e2dccd;--go:#1E5E3A}
+  :root{--paper:#FFFCF2;--ink:#161A17;--soft:#6b665c;--rule:#e2dccd;--go:#1E5E3A;--z:var(--pane-scale,1)}
   *{box-sizing:border-box}
   body{margin:0;background:var(--paper);color:var(--ink);
-       font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+       font:calc(15px * var(--z))/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+  .size{position:sticky;top:0;z-index:5;display:flex;justify-content:flex-end;
+        align-items:center;gap:.4rem;padding:.45rem 1.2rem;background:var(--paper);
+        border-bottom:1px solid var(--rule);font-size:13px}
+  .size button{font-size:13px;min-width:2.6rem}
+  .size .pct{color:var(--soft);min-width:3rem;text-align:right}
   .wrap{max-width:880px;margin:0 auto;padding:2rem 1.2rem 4rem}
   h1{font:600 1.4rem/1.2 Georgia,serif;margin:0 0 .3rem}
   .sub{color:var(--soft);font-size:.9rem;margin:0 0 1.8rem}
@@ -13,18 +18,25 @@
         margin:0 0 1.2rem;overflow:hidden}
   .card-head{display:flex;align-items:center;gap:.6rem;padding:.7rem .9rem;
         border-bottom:1px solid var(--rule);background:#faf7ee}
-  .card-head h2{font:600 .95rem/1.3 inherit;margin:0;flex:1}
+  .card-head h2{font-weight:600;font-size:.95rem;line-height:1.3;margin:0;flex:1}
   .note{color:var(--soft);font-size:.8rem;margin:0}
   button{font:inherit;font-size:.82rem;padding:.4rem .8rem;border-radius:3px;
         border:1px solid var(--rule);background:#fff;cursor:pointer}
   button:hover{border-color:var(--ink)}
   button.primary{background:var(--go);border-color:var(--go);color:#fff}
   .status{color:var(--go);font-size:.8rem;min-width:5.5rem;text-align:right}
-  textarea{width:100%;border:0;padding:.9rem;font:13px/1.55 ui-monospace,
+  textarea{width:100%;border:0;padding:.9rem;font:calc(13px * var(--z))/1.55 ui-monospace,
         "Cascadia Mono",Consolas,monospace;resize:vertical;background:#fff;
         color:var(--ink);white-space:pre-wrap;word-break:break-word}
   textarea:focus{outline:2px solid var(--go);outline-offset:-2px}
-</style></head><body><div class="wrap">
+</style></head><body>
+<div class="size" aria-label="Text size">
+  <span class="pct" data-pane-size="show" aria-live="polite">100%</span>
+  <button class="dn" data-pane-size="down" title="Smaller text" aria-label="Smaller text">A&minus;</button>
+  <button class="up" data-pane-size="up" title="Larger text" aria-label="Larger text">A+</button>
+  <button class="rs" data-pane-size="reset" title="Normal size" aria-label="Normal text size">Reset</button>
+</div>
+<div class="wrap">
 <h1>Art for Many Waters</h1>
 <p class="sub">2 to copy. Click Copy, then paste.</p>
 <div class="card">
@@ -42,6 +54,52 @@
   <textarea rows="4" spellcheck="false">A covered horse-drawn carriage halted at midday in the muddy main street of a small 1820s Russian shtetl in late autumn, two mounted officials in dark greatcoats waiting beside it, a crowd of Jewish men in long dark coats and fur-trimmed hats pressed close around the open carriage door listening, some leaning in with a hand cupped behind an ear, seen from behind the crowd so that no face is close and whoever is speaking inside the carriage cannot be seen, bare trees, low wooden houses, wet ground reflecting a pale sky, documentary editorial illustration, warm cream paper and deep blue-black ink with a brass accent, soft directional light, grainy film texture, no lettering, no text --ar 3:2 --v 8.2</textarea>
 </div>
 </div>
+<script>
+/* Pane text size: one setting for every page (C:\Users\BoruchMerkur\.claude\tools\pane_prefs.py). */
+(function(){
+  var MIN = 60, MAX = 260, STEP = 6, cur = {pct: 106, ts: 1795953978850};
+  var root = document.documentElement, HTTP = /^https?:$/.test(location.protocol);
+  var ends = HTTP ? ["/__pane_prefs"] : ["http://127.0.0.1:8940/__pane_prefs"];
+  try { var m = /panefs=([0-9]+)@([0-9]+)/.exec(window.name || ""); if (m && +m[2] > cur.ts) cur = {pct: +m[1], ts: +m[2]}; } catch(e) {}
+  function topEl(){
+    var els = document.querySelectorAll("p,h1,h2,h3,h4,li,pre,textarea");
+    for (var i = 0; i < els.length; i++){ var r = els[i].getBoundingClientRect(); if (r.height && r.bottom > 8) return {el: els[i], top: r.top}; }
+    return null;
+  }
+  function show(){
+    var a = topEl();
+    root.style.setProperty("--pane-scale", cur.pct / 100);
+    if (a){ var sb = root.style.scrollBehavior; root.style.scrollBehavior = "auto"; window.scrollBy(0, a.el.getBoundingClientRect().top - a.top); root.style.scrollBehavior = sb; }
+    var o = document.querySelectorAll('[data-pane-size="show"]');
+    for (var i = 0; i < o.length; i++) o[i].textContent = cur.pct + "%";
+  }
+  function take(d){ if (d && d.text_pct && d.ts > cur.ts){ cur = {pct: d.text_pct, ts: d.ts}; show(); try { window.name = "panefs=" + cur.pct + "@" + cur.ts; } catch(e) {} } }
+  function pull(){ ends.forEach(function(u){ try { fetch(u + "?t=" + Date.now(), {cache: "no-store"}).then(function(r){ return r.ok ? r.json() : null; }).then(take).catch(function(){}); } catch(e) {} }); }
+  function set(pct){
+    cur = {pct: Math.max(MIN, Math.min(MAX, Math.round(pct))), ts: Date.now()};
+    show();
+    try { window.name = "panefs=" + cur.pct + "@" + cur.ts; } catch(e) {}
+    ends.forEach(function(u){ try { fetch(u, {method: "POST", headers: {"Content-Type": "text/plain"}, body: JSON.stringify({text_pct: cur.pct, ts: cur.ts})}).catch(function(){}); } catch(e) {} });
+  }
+  show();
+  document.addEventListener("click", function(e){
+    var b = e.target.closest && e.target.closest("[data-pane-size]"); if (!b) return;
+    var k = b.getAttribute("data-pane-size");
+    if (k === "up") set(cur.pct + STEP); else if (k === "down") set(cur.pct - STEP); else if (k === "reset") set(100);
+  });
+  function ready(){
+    if (!document.querySelector('[data-pane-size="up"]')){
+      var d = document.createElement("div");
+      d.setAttribute("style", "position:fixed;top:6px;right:8px;z-index:99999;display:flex;gap:4px;font:13px system-ui,sans-serif");
+      d.innerHTML = '<button data-pane-size="down" aria-label="Smaller text" style="font:inherit;padding:3px 9px;cursor:pointer">A\u2212</button><button data-pane-size="up" aria-label="Larger text" style="font:inherit;padding:3px 9px;cursor:pointer">A+</button>';
+      document.body.appendChild(d);
+    }
+    show(); pull();
+    if (HTTP) setInterval(pull, 5000);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ready); else ready();
+})();
+</script>
 <script>
 document.querySelectorAll('.card').forEach(function(card){
   var ta=card.querySelector('textarea'),

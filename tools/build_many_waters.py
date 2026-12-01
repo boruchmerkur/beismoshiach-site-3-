@@ -5,8 +5,9 @@ Every Hebrew phrase on the page is cut out of corpus.db by this script and
 checked to be there before it is used. None of it is typed. Verses are shown
 without cantillation or vowel points, which removes marks and never a letter.
 
-The page is noindex and is not linked from anywhere: it is a draft for him to
-read on the draft alias.
+Since 1 December 2026 the published page also carries its picture, the
+Dobromysl road (storage/art/articles/many-waters.jpg), as a <figure> after the
+first paragraph, with og:image. A rerun of this script must keep both.
 """
 import html, io, os, re, sqlite3, sys
 

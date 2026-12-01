@@ -1260,8 +1260,8 @@ MEMORIAL = {
 # Put up 19 November 2026, 9 Kislev 5787: "Many Waters", written for 9 and
 # 10 Kislev (tools/build_many_waters.py). It is new and sits on no tag page,
 # so the schedule cannot reach it; it goes in by hand. The dek is the
-# article's own. It has no picture yet and runs as type; when the picture is
-# set at storage/art/articles/many-waters.jpg, add "img" here.
+# article's own. Its picture, the Dobromysl road, is at
+# storage/art/articles/many-waters.jpg (1 December 2026).
 #
 # Comes down at the first run after 10 Kislev: Sunday 22 November 2026.
 #
@@ -1326,6 +1326,7 @@ _FEATURE_MANY_WATERS_5787 = [
         "dek": "“Mayim rabim, many waters,” is the verse the Mitteler Rebbe "
                "opened with in Dobromysl, on the first day of the journey to "
                "his imprisonment in Vitebsk.",
+        "img": "storage/art/articles/many-waters.jpg",   # the Dobromysl road, set 1 December 2026
         "meta": "Rabbi Boruch Merkur",
     },
 ]
