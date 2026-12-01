@@ -1562,6 +1562,21 @@ NOT_LEAD = {
     "the-musical-chavrusa-session-at-five-in-the-morning",
 }
 
+# The editor's pick for the week's lead. Between "from" and "until" (the build
+# date here, the reader's date in the page's script) it leads the page in place
+# of the builder's choice and carries its tag's chip; the builder's own pick
+# drops to a card. None for no pin. 1 December 2026, his ask for a better
+# Chanukah lead than "Chanuka stories": the diary of Chanukah with the Rebbe,
+# over the photograph of the menorah being lit in 770.
+LEAD_PIN = {"s": "chanuka-alight-with-the-rebbe", "tag": "chanukah",
+            "from": "2026-12-01", "until": "2026-12-12"}
+
+
+def lead_pin_active(data, today=None):
+    lp = LEAD_PIN
+    today = today or datetime.date.today().isoformat()
+    return bool(lp and lp["from"] <= today <= lp["until"] and lp["s"] in data["articles"])
+
 def feature_html(first=False):
     """The editor's slot. Empty markup when FEATURE is None, so taking it down
     leaves no heading standing over nothing.
@@ -2151,6 +2166,10 @@ def render_landing(data):
                 if hasattr(pick, "why"):
                     pick.why[cand] = lead_tag      # so it carries the day's chip
                 break
+    if lead_pin_active(data):                      # the editor's pick leads
+        lead = data["articles"][LEAD_PIN["s"]]
+        if hasattr(pick, "why"):
+            pick.why[LEAD_PIN["s"]] = LEAD_PIN["tag"]
     rest = [a for a in arts if a["s"] != lead["s"]]
     # A piece taken out of the lead was moved lower, not off the page: if it
     # is among the week's pieces it keeps a card, in place of the last one.
@@ -2254,6 +2273,8 @@ def render_landing(data):
                   .replace("{{FIRST}}", feature_html(first=True)) \
                   .replace("{{HASFIRST}}", " has-first" if feature_html(first=True) else "") \
                   .replace("{{NOLEAD}}", esc(" ".join(sorted(NOT_LEAD)))) \
+                  .replace("{{LEADPIN}}", esc("|".join([LEAD_PIN["s"], LEAD_PIN["tag"], LEAD_PIN["from"],
+                                                        LEAD_PIN["until"]]) if LEAD_PIN else "")) \
                   .replace("{{REEL}}", reel_html()) \
                   .replace("{{NOW}}", now_html(fetch_now())) \
                   .replace("{{PINNED}}", esc(" ".join(sorted(pinned)))) \
@@ -2487,7 +2508,7 @@ LANDING = r"""<!DOCTYPE html><html lang="en"><head>
   <nav><a href="/topics">Topics</a><a href="/parsha">Parsha</a><a href="/collections">Collections</a><a href="/science/">Convergence</a>
     <a href="/archives">Archives</a><a href="/search">Search</a><a class="langsw" href="/he/">עברית</a></nav>
 </div></header>
-<main class="wk{{HASFIRST}}" data-week="{{WEEK}}" data-pinned="{{PINNED}}" data-nolead="{{NOLEAD}}">
+<main class="wk{{HASFIRST}}" data-week="{{WEEK}}" data-pinned="{{PINNED}}" data-nolead="{{NOLEAD}}" data-leadpin="{{LEADPIN}}">
 {{MEMORIAL}}
 {{FIRST}}  <div class="top{{SPLIT}}"><div class="top-a">
   <p class="kick" id="kick">This week · {{KICKER}}</p>
@@ -2637,6 +2658,11 @@ LANDING = r"""<!DOCTYPE html><html lang="en"><head>
     var NOL={}; (main.dataset.nolead||'').split(/\s+/).forEach(function(s){ if(s) NOL[s]=1; });
     var may=arts.filter(function(a){return !NOL[a.s];});
     var L=may.filter(photo)[0];
+    /* the editor's pick for the lead, between its dates: the builder's LEAD_PIN */
+    var LP=(main.dataset.leadpin||'').split('|');
+    if(LP[0]&&today>=LP[2]&&today<=LP[3]&&d.articles[LP[0]]){
+      L=Object.assign({},d.articles[LP[0]],{_why:LP[1]});
+      arts=arts.filter(function(a){return a.s!==L.s;}); }
     if(L) used[L.img]=1;
     if(!L){L=Object.assign({},may[0]||arts[0]);
       var AM0=d.art||{season:{},dept:{}},hero=null;
@@ -2687,6 +2713,70 @@ addEventListener('DOMContentLoaded',function(){
 });
 </script>
 <script src="assets/poll.js" defer></script>
+<!-- chanukah:start -->
+<script>
+/* Chanukah light: a hairline of gold at the top of the page with that night's lights,
+   added from the right, and a faint warm light from above that grows each night.
+   Self-dating: shows only from the first evening through Zos Chanukah, 5787-5791.
+   Preview any night with ?chanukah=1..8 (9 = Zos Chanukah). Nothing to remove afterward. */
+(function () {
+  var E = [[2026, 11, 4], [2027, 11, 24], [2028, 11, 12], [2029, 11, 1], [2030, 11, 20]]; // first-candle evenings, month 0-based
+  var now = new Date(), d = -1, q = /[?&]chanukah=(\d)/.exec(location.search);
+  if (q) d = q[1] === '9' ? 7.8 : +q[1] - 0.5;
+  else for (var i = 0; i < E.length; i++) {
+    var x = (now - new Date(E[i][0], E[i][1], E[i][2], 16, 0)) / 864e5;
+    if (x >= 0 && x < 8.07) { d = x; break; }
+  }
+  if (d < 0) return;
+  var night = Math.min(8, Math.floor(d) + 1), zos = d >= 7.66;
+  var he = /^he|^yi/i.test(document.documentElement.lang || '');
+  var en = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'];
+  var hw = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שביעי', 'שמיני'];
+  var label = zos ? (he ? 'זאת חנוכה' : 'Zos Chanukah')
+                  : (he ? 'נר ' + hw[night - 1] + ' של חנוכה' : 'Chanukah · the ' + en[night - 1] + ' night');
+
+  function go() {
+    var b = document.body; if (!b || document.getElementById('chanukah-light')) return;
+    function isDark(el) {                     // first painted background at or above el
+      for (; el && el.nodeType === 1; el = el.parentElement) {
+        var m = getComputedStyle(el).backgroundColor.match(/\d+(\.\d+)?/g);
+        if (m && (m.length < 4 || +m[3] > 0.1)) return (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255 < 0.45;
+      }
+      return false;
+    }
+    var dark = isDark(b), hd = isDark(document.elementFromPoint(innerWidth / 2, 1) || b);
+    var grow = 0.45 + 0.55 * night / 8;       // more light each night
+    var css = document.createElement('style');
+    css.textContent =
+      '#chanukah-light{position:absolute;top:0;left:0;width:100%;height:0;z-index:2147483000;pointer-events:none}' +
+      '#chanukah-light .cl-wash{position:absolute;top:0;left:0;right:0;height:320px;' +
+        'background:radial-gradient(55% 260px at 50% 0,rgba(255,186,102,' + ((dark ? 0.16 : 0.12) * grow).toFixed(3) + '),transparent 72%);' +
+        (dark ? 'mix-blend-mode:screen;' : '') + '}' +
+      '#chanukah-light .cl-line{position:absolute;top:0;left:0;right:0;height:1px;' +
+        'background:linear-gradient(90deg,transparent,rgba(232,170,80,' + (hd ? .55 : .7) + ') 28%,rgba(255,210,140,.95) 50%,rgba(232,170,80,' + (hd ? .55 : .7) + ') 72%,transparent)}' +
+      '#chanukah-light .cl-row{position:absolute;top:-2px;left:50%;transform:translateX(-50%);display:flex;gap:11px;align-items:flex-start;pointer-events:auto;padding:0 4px 4px}' +
+      '#chanukah-light i{width:4px;height:4px;border-radius:50%;background:transparent;display:block;margin-top:2px}' +
+      '#chanukah-light i.on{background:radial-gradient(circle,#fff6dc 0,#ffc25a 45%,#f08a1c 100%);' +
+        'box-shadow:0 0 3px 1px rgba(240,140,30,.85),0 1px 10px 3px rgba(240,140,30,' + (hd ? .5 : .35) + ');animation:cl-b 4.2s ease-in-out infinite}' +
+      '#chanukah-light i.sh{margin:0 5px;width:5px;height:5px;margin-top:0}' +
+      '@keyframes cl-b{0%,100%{opacity:1}50%{opacity:.72}}' +
+      '@media (prefers-reduced-motion:reduce){#chanukah-light i.on{animation:none}}' +
+      '@media print{#chanukah-light{display:none}}';
+    var w = document.createElement('div'); w.id = 'chanukah-light';
+    var row = '';
+    for (var k = 1; k <= 8; k++) {           // slots left to right; the newest candle is on the left,
+      if (k === 5) row += '<i class="on sh"></i>'; // the first one on the far right
+      var lit = k > 8 - night;
+      row += '<i' + (lit ? ' class="on" style="animation-delay:-' + (k * 0.53).toFixed(2) + 's"' : '') + '></i>';
+    }
+    w.innerHTML = '<div class="cl-wash"></div><div class="cl-line"></div>' +
+      '<div class="cl-row" role="img" aria-label="' + label + '" title="' + label + '">' + row + '</div>';
+    b.appendChild(css); b.appendChild(w);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+})();
+</script>
+<!-- chanukah:end -->
 </body></html>"""
 
 if __name__ == "__main__":
