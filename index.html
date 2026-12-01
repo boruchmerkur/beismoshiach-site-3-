@@ -43,7 +43,8 @@
   .lead-shot img{display:block;width:100%;height:auto;
         transform:scale(1.02);transition:transform 1.4s var(--ease)}
   .lead:hover .lead-shot img{transform:scale(1)}
-  .lead h1{font-family:var(--display);font-weight:900;font-size:clamp(2.1rem,5.4vw,4.2rem);
+  /* 28-44px, his ruling on headings (15 October 2026) */
+  .lead h1{font-family:var(--display);font-weight:900;font-size:clamp(1.75rem,3.2vw,2.75rem);
         line-height:.98;letter-spacing:-.02em;margin:0 0 1rem;color:var(--ink)}
   .lead:hover h1{color:var(--royal)}
   .dek{font-size:1.05rem;line-height:1.6;color:var(--ink-soft);margin:0 0 1.1rem;max-width:46ch}
@@ -133,6 +134,7 @@
   @media(max-width:560px){.firsts .feature{grid-template-columns:6.5rem minmax(0,1fr)}}
   .wk.has-first .top .kick{margin-top:1.4rem}
   .wk.has-first .lead{align-items:start}
+  .firsts.below{margin:0 0 .4rem;padding-top:1.2rem}
   .reel{display:grid;grid-template-columns:var(--cols,1.2fr .8fr);gap:clamp(1.1rem,2.4vw,2rem);align-items:start;
         padding-bottom:1.5rem;margin:1.5rem 0;border-bottom:1px solid var(--rule)}
   .reel-f{margin:0;min-width:0}
@@ -217,14 +219,14 @@
   <nav><a href="/topics">Topics</a><a href="/parsha">Parsha</a><a href="/collections">Collections</a><a href="/science/">Convergence</a>
     <a href="/archives">Archives</a><a href="/search">Search</a><a class="langsw" href="/he/">עברית</a></nav>
 </div></header>
-<main class="wk has-first" data-week="2026-12-05-0|vayeishev,chanukah" data-pinned="the-peaceful-warrior when-the-moon-draws-near" data-nolead="the-musical-chavrusa-session-at-five-in-the-morning" data-leadpin="chanuka-alight-with-the-rebbe|chanukah|2026-12-01|2026-12-12">
+<main class="wk" data-week="2026-12-05-0|vayeishev,chanukah" data-pinned="the-peaceful-warrior when-the-moon-draws-near" data-nolead="the-musical-chavrusa-session-at-five-in-the-morning" data-leadpin="chanuka-alight-with-the-rebbe|chanukah|2026-12-01|2026-12-12">
 
-  <div class="firsts reveal"><a class="feature first" href="articles/the-peaceful-warrior.html" data-until="2026-12-02"><figure><img src="storage/featured/rebbe-smiling.jpg" alt="" loading="eager" fetchpriority="high"></figure><div class="feat-txt"><span class="why">Yud-Tes Kislev</span><h2>The Peaceful Warrior</h2><p class="dek">Moshiach fights the wars of G-d and is victorious, the Rambam writes. The Mitteler Rebbe explains that he is a warrior of peace: he wins with no war at all, as in the verse “He redeemed my soul in peace,” which the Alter Rebbe was saying when he was freed on 19 Kislev.</p><p class="meta">Rabbi Boruch Merkur</p></div></a><a class="feature first" href="articles/when-the-moon-draws-near.html" data-until="2026-12-12"><figure><img src="storage/featured/moon-near-sun.jpg" alt="" loading="eager" fetchpriority="high"></figure><div class="feat-txt"><span class="why">From 19 Kislev to Chanukah</span><h2>When the Moon Draws Near the Sun</h2><p class="dek">On Shabbos Vayishlach 5752 the Rebbe asked why 19 Kislev and Chanukah fall in the half of the month when the moon is waning. His answer: the moon shrinks as it draws near the sun, on its way to the day its light will be like the sun’s.</p><p class="meta">Rabbi Boruch Merkur</p></div></a></div>
-  <script>(function(){var t=new Date(),d=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2);document.querySelectorAll('[data-until]').forEach(function(e){if(d>e.getAttribute('data-until'))e.style.display='none';});var v=[].filter.call(document.querySelectorAll('.feature.first'),function(e){return e.style.display!=='none';}),m=document.querySelector('main.wk'),w=document.querySelector('.firsts');if(w&&v.length<2)w.classList.add('one');if(m&&!v.length)m.classList.remove('has-first');})();</script>
   <div class="top"><div class="top-a">
   <p class="kick" id="kick">This week · Parshas Vayeishev · Shabbos 25 Kislev 5787</p>
   <div id="lead"><a class="lead" href="articles/chanuka-alight-with-the-rebbe.html"><figure class="lead-shot"><img src="storage/images-5/1096/CHANUKA ALIGHT WITH THE REBBE.jpg" alt="" loading="eager" fetchpriority="high"></figure><div class="lead-txt"><span class="why">Chanukah</span><h1>Chanuka Alight with the Rebbe</h1><p class="dek">The Rebbe looked at the menora from time to time, and when they sang HaNeiros Halalu … The Rebbe said the words one time, but did not repeat the words that are repeated to fit the tune.</p><p class="open">The following were supposed to fly today to the Holy Land at 6 p.m.: Moshe Rosenfeld, Moshe Orenstein, Zalman Pariz, Yossele Segal, and Binyomin Zilberstrom [as mentioned previously, the Rebbe had instructed that some of the older bachurim who had stayed on to learn in 770 should return to the Holy…</p><p class="meta">Berger · Chabad History · #1096</p></div></a></div>
   </div></div>
+  <div class="firsts below reveal"><a class="feature" href="articles/the-peaceful-warrior.html" data-until="2026-12-02"><figure><img src="storage/featured/rebbe-smiling.jpg" alt="" loading="lazy"></figure><div class="feat-txt"><span class="why">Yud-Tes Kislev</span><h2>The Peaceful Warrior</h2><p class="dek">Moshiach fights the wars of G-d and is victorious, the Rambam writes. The Mitteler Rebbe explains that he is a warrior of peace: he wins with no war at all, as in the verse “He redeemed my soul in peace,” which the Alter Rebbe was saying when he was freed on 19 Kislev.</p><p class="meta">Rabbi Boruch Merkur</p></div></a><a class="feature" href="articles/when-the-moon-draws-near.html" data-until="2026-12-12"><figure><img src="storage/featured/moon-near-sun.jpg" alt="" loading="lazy"></figure><div class="feat-txt"><span class="why">From 19 Kislev to Chanukah</span><h2>When the Moon Draws Near the Sun</h2><p class="dek">On Shabbos Vayishlach 5752 the Rebbe asked why 19 Kislev and Chanukah fall in the half of the month when the moon is waning. His answer: the moon shrinks as it draws near the sun, on its way to the day its light will be like the sun’s.</p><p class="meta">Rabbi Boruch Merkur</p></div></a></div>
+  <script>(function(){var t=new Date(),d=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2);document.querySelectorAll('[data-until]').forEach(function(e){if(d>e.getAttribute('data-until'))e.style.display='none';});document.querySelectorAll('.firsts').forEach(function(w){var n=[].filter.call(w.querySelectorAll('.feature'),function(e){return e.style.display!=='none';}).length;if(n<2)w.classList.add('one');if(!n)w.style.display='none';});var m=document.querySelector('main.wk');if(m&&![].some.call(document.querySelectorAll('.feature.first'),function(e){return e.style.display!=='none';}))m.classList.remove('has-first');})();</script>
 
 
   <p class="kick">New writing</p>

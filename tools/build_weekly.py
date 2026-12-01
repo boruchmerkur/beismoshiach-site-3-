@@ -1297,7 +1297,10 @@ FEATURE = [
         # Musical Chavrusa Session at Five in the Morning) moves lower. "first"
         # sets the entry at the head of the page, above the week's lead; when
         # "until" passes it leaves and the lead is first again.
-        "first": True,
+        # 1 December 2026, his word: "chanuka before 19 kislev now of course".
+        # Yud-Tes Kislev is past; the Chanukah lead opens the page and this
+        # sits under it, beside When the Moon.
+        "first": False,
     },
     # 30 November 2026, his word ("promote and put it on BM too"): the sicha of
     # Shabbos Vayishlach 16 Kislev 5752, the moon drawing near the sun, from 19
@@ -1315,7 +1318,7 @@ FEATURE = [
         "img": "storage/featured/moon-near-sun.jpg",
         "meta": "Rabbi Boruch Merkur",
         "until": "2026-12-12",
-        "first": True,
+        "first": False,       # under the Chanukah lead since 1 December (his word)
     },
 ]
 _FEATURE_MANY_WATERS_5787 = [
@@ -1588,6 +1591,10 @@ def feature_html(first=False):
     items = [f for f in items if f and bool(f.get("first")) == first]
     if first:
         return _firsts_html(items)
+    # under the lead: the same pair, each picture beside its words
+    # (1 December 2026, when the Chanukah lead went above his 19 Kislev pieces)
+    if items and all(f.get("img") for f in items):
+        return _firsts_html(items, first=False)
     out = "".join(_one_feature(f) for f in items)
     if any((f or {}).get("until") for f in items):
         # A dated entry leaves by itself: past its last day, on the visitor's
@@ -1858,7 +1865,7 @@ def _feature_open(f):
         return ""
     return '    <p class="feat-open">%s</p>\n' % esc(a["x"])
 
-def _firsts_html(items):
+def _firsts_html(items, first=True):
     """His pieces at the head of the page, side by side, each picture beside
     its words, with the piece's kicker over its own heading (30 November 2026:
     two full-width rows left the first screen 60% empty and pushed the week's
@@ -1874,17 +1881,24 @@ def _firsts_html(items):
         off = "://" in f["href"]
         fig = ('<figure><img src="%s" alt="" loading="eager" fetchpriority="high"></figure>' % esc(f["img"])
                if f.get("img") else "")
-        cells.append('<a class="feature first%s" href="%s"%s%s>%s<div class="feat-txt"><span class="why">%s</span>'
+        if not first:
+            fig = fig.replace(' loading="eager" fetchpriority="high"', ' loading="lazy"')
+        cells.append('<a class="feature%s%s" href="%s"%s%s>%s<div class="feat-txt"><span class="why">%s</span>'
                      '<h2>%s</h2><p class="dek">%s</p><p class="meta">%s</p></div></a>'
-                     % ("" if f.get("img") else " type", esc(f["href"]),
+                     % (" first" if first else "", "" if f.get("img") else " type", esc(f["href"]),
                         ' target="_blank" rel="noopener"' if off else "", un, fig,
                         esc(f.get("kicker", "Featured")), esc(f["title"]), esc(f.get("dek", "")), esc(f.get("meta", ""))))
-    return ('  <div class="firsts reveal%s">%s</div>\n' % ("" if len(cells) > 1 else " one", "".join(cells))
+    # Each pair counts its own visible pieces: one left takes the full width,
+    # none hides the pair; the lead steps down only while a "first" one shows.
+    return ('  <div class="firsts%s reveal%s">%s</div>\n' % ("" if first else " below", "" if len(cells) > 1 else " one",
+                                                           "".join(cells))
             + "  <script>(function(){var t=new Date(),d=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)"
             "+'-'+('0'+t.getDate()).slice(-2);document.querySelectorAll('[data-until]').forEach(function(e){"
-            "if(d>e.getAttribute('data-until'))e.style.display='none';});var v=[].filter.call(document.querySelectorAll("
-            "'.feature.first'),function(e){return e.style.display!=='none';}),m=document.querySelector('main.wk'),"
-            "w=document.querySelector('.firsts');if(w&&v.length<2)w.classList.add('one');if(m&&!v.length)"
+            "if(d>e.getAttribute('data-until'))e.style.display='none';});"
+            "document.querySelectorAll('.firsts').forEach(function(w){var n=[].filter.call(w.querySelectorAll("
+            "'.feature'),function(e){return e.style.display!=='none';}).length;if(n<2)w.classList.add('one');"
+            "if(!n)w.style.display='none';});var m=document.querySelector('main.wk');if(m&&![].some.call("
+            "document.querySelectorAll('.feature.first'),function(e){return e.style.display!=='none';}))"
             "m.classList.remove('has-first');})();</script>\n")
 
 def _one_feature(f):
@@ -2334,7 +2348,8 @@ LANDING = r"""<!DOCTYPE html><html lang="en"><head>
   .lead-shot img{display:block;width:100%;height:auto;
         transform:scale(1.02);transition:transform 1.4s var(--ease)}
   .lead:hover .lead-shot img{transform:scale(1)}
-  .lead h1{font-family:var(--display);font-weight:900;font-size:clamp(2.1rem,5.4vw,4.2rem);
+  /* 28-44px, his ruling on headings (15 October 2026) */
+  .lead h1{font-family:var(--display);font-weight:900;font-size:clamp(1.75rem,3.2vw,2.75rem);
         line-height:.98;letter-spacing:-.02em;margin:0 0 1rem;color:var(--ink)}
   .lead:hover h1{color:var(--royal)}
   .dek{font-size:1.05rem;line-height:1.6;color:var(--ink-soft);margin:0 0 1.1rem;max-width:46ch}
@@ -2424,6 +2439,7 @@ LANDING = r"""<!DOCTYPE html><html lang="en"><head>
   @media(max-width:560px){.firsts .feature{grid-template-columns:6.5rem minmax(0,1fr)}}
   .wk.has-first .top .kick{margin-top:1.4rem}
   .wk.has-first .lead{align-items:start}
+  .firsts.below{margin:0 0 .4rem;padding-top:1.2rem}
   .reel{display:grid;grid-template-columns:var(--cols,1.2fr .8fr);gap:clamp(1.1rem,2.4vw,2rem);align-items:start;
         padding-bottom:1.5rem;margin:1.5rem 0;border-bottom:1px solid var(--rule)}
   .reel-f{margin:0;min-width:0}

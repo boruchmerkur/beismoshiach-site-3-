@@ -233,14 +233,17 @@ def card_html(a, why):
 
 
 def feature_html():
-    """The editor's first slot, when the English landing has one set first and
-    the piece has a Hebrew page of its own."""
+    """The editor's slots, when the English landing has them and the piece has
+    a Hebrew page of its own. Returns (pieces set first, above the week's
+    lead; pieces under the lead; the has-first class; the slugs shown).
+    Both are pairs, each picture beside its words; one alone takes the width."""
     f = getattr(B, "FEATURE", None)
     fs = f if isinstance(f, list) else ([f] if f else [])
     today = datetime.date.today().isoformat()
-    out = []
+    cells = {True: [], False: []}
+    shown = set()
     for f in fs:
-        if not f.get("first") or (f.get("until") and f["until"] < today):
+        if f.get("until") and f["until"] < today:
             continue
         slug = f["href"].rsplit("/", 1)[-1][:-5]
         p = os.path.join(ART, slug + ".html")
@@ -251,28 +254,31 @@ def feature_html():
         pull = text((re.search(r'<p class="entry-pull">(.*?)</p>', s, re.S) or [None, ""])[1])
         when = text((re.search(r'<div class="entry-eyebrow">(.*?)</div>', s, re.S) or [None, ""])[1])
         until = f.get("until") or ""
-        img = ('<figure><img src="../%s" alt="" loading="eager" fetchpriority="high"></figure>'
-               % esc(f["img"])) if f.get("img") else ""
+        first = bool(f.get("first"))
+        img = ('<figure><img src="../%s" alt="" %s></figure>'
+               % (esc(f["img"]), 'loading="eager" fetchpriority="high"' if first else 'loading="lazy"')) if f.get("img") else ""
         by = "הרב ברוך מרקר" if "Merkur" in (f.get("meta") or "") else ""
         u = ' data-until="%s"' % until if until else ""
-        out.append('<a class="feature first" href="articles/%s.html"%s>%s<div class="feat-txt">'
-                   '<span class="why">%s</span><h2>%s</h2><p class="dek">%s</p><p class="meta">%s</p></div></a>'
-                   % (esc(slug), u, img, esc(when), esc(t), esc(pull), esc(by)))
-    if not out:
-        return "", "", set()
-    # His pieces at the head of the page sit side by side, each picture beside
-    # its words, so the week's lead still reaches the first screen.
-    html_ = '  <div class="firsts%s">%s</div>\n' % ("" if len(out) > 1 else " one", "".join(out))
-    js = ("<script>(function(){var t=new Date(),d=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+"
+        cells[first].append('<a class="feature%s" href="articles/%s.html"%s>%s<div class="feat-txt">'
+                            '<span class="why">%s</span><h2>%s</h2><p class="dek">%s</p><p class="meta">%s</p></div></a>'
+                            % (" first" if first else "", esc(slug), u, img, esc(when), esc(t), esc(pull), esc(by)))
+        shown.add(slug)
+    if not (cells[True] or cells[False]):
+        return "", "", "", set()
+
+    def pair(c, below):
+        if not c:
+            return ""
+        return '  <div class="firsts%s%s">%s</div>\n' % (" below" if below else "", "" if len(c) > 1 else " one", "".join(c))
+    js = ("  <script>(function(){var t=new Date(),d=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+"
           "('0'+t.getDate()).slice(-2);document.querySelectorAll('[data-until]').forEach(function(e){if(d>e."
-          "getAttribute('data-until'))e.style.display='none';});var v=[].filter.call(document.querySelectorAll("
-          "'.feature.first'),function(e){return e.style.display!=='none';}),m=document.querySelector('main.wk'),"
-          "w=document.querySelector('.firsts');if(w&&v.length<2)w.classList.add('one');if(m&&!v.length)"
+          "getAttribute('data-until'))e.style.display='none';});document.querySelectorAll('.firsts').forEach("
+          "function(w){var n=[].filter.call(w.querySelectorAll('.feature'),function(e){return e.style.display!=='none';})"
+          ".length;if(n<2)w.classList.add('one');if(!n)w.style.display='none';});var m=document.querySelector('main.wk');"
+          "if(m&&![].some.call(document.querySelectorAll('.feature.first'),function(e){return e.style.display!=='none';}))"
           "m.classList.remove('has-first');})();</script>\n")
-    out = [html_]
-    shown = {f["href"].rsplit("/", 1)[-1][:-5] for f in fs
-             if f.get("first") and (f.get("until") or "9") >= datetime.date.today().isoformat()}
-    return "".join(out) + "  " + js, " has-first", shown
+    return (pair(cells[True], False), pair(cells[False], True) + js,
+            " has-first" if cells[True] else "", shown)
 
 
 TT = "https://torah.today"
@@ -422,6 +428,7 @@ RTL = """<style>
         display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;line-clamp:5;overflow:hidden}
   .firsts .feature .why{margin-bottom:.4rem}
   .firsts.one{grid-template-columns:1fr}
+  .firsts.below{margin:0 0 .4rem;padding-top:1.2rem}
   .firsts.one .feature{grid-template-columns:minmax(9rem,13rem) minmax(0,40rem)}
   @media(max-width:900px){.firsts{grid-template-columns:1fr}}
   @media(max-width:560px){.firsts .feature{grid-template-columns:6.5rem minmax(0,1fr)}
@@ -440,6 +447,11 @@ def main():
     data = json.load(io.open(os.path.join(ROOT, "assets", "weekly.json"), encoding="utf-8"))
     wk = B.week_for(data)
     tags = B.week_tags(wk)
+    # While the English lead is pinned to a day (LEAD_PIN, e.g. Chanukah from
+    # 1 December 2026: "chanuka before 19 kislev now of course"), that day
+    # leads the Hebrew page too.
+    if B.lead_pin_active(data) and B.LEAD_PIN["tag"] in tags:
+        tags = [B.LEAD_PIN["tag"]] + [t for t in tags if t != B.LEAD_PIN["tag"]]
     arts = read_all()
     lead, cards, why = choose(arts, wk, tags)
     if not lead:
@@ -452,7 +464,7 @@ def main():
         if lab and lab not in labs:
             labs.append(lab)
     kicker = "השבוע · " + " · ".join(labs) + " · שבת קודש " + hd
-    first, hasfirst, shown = feature_html()
+    first, below, hasfirst, shown = feature_html()
     now = new_writing(skip=shown)
     chips, ndepts = depts()
     n = len(arts)
@@ -461,7 +473,7 @@ def main():
                  "FIRST": first, "HASFIRST": hasfirst, "KICKER": esc(kicker),
                  "LEAD": lead_html(lead, why[lead["slug"]]),
                  "CARDS": "".join(card_html(a, why[a["slug"]]) for a in cards),
-                 "CHIPS": chips, "WEEK": wk["w"], "NOW": now}.items():
+                 "CHIPS": chips, "WEEK": wk["w"], "NOW": now, "BELOW": below}.items():
         page = page.replace("{{%s}}" % k, v)
     old = io.open(os.path.join(HE, "index.html"), encoding="utf-8", newline="").read()
     # keep the network block, credit and install code the site-wide tools stamp in
@@ -498,7 +510,7 @@ TEMPLATE = """<!DOCTYPE html><html lang="he" dir="rtl"><head>
   <p class="kick" id="kick">{{KICKER}}</p>
   <div id="lead">{{LEAD}}</div>
   </div></div>
-{{NOW}}  <p class="kick">עוד לשבוע הזה</p>
+{{BELOW}}{{NOW}}  <p class="kick">עוד לשבוע הזה</p>
   <div class="row reveal" id="cards">{{CARDS}}</div>
   <p class="kick">מדורים</p>
   <div class="pchips">{{CHIPS}}</div>
