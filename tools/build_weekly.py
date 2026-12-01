@@ -2716,7 +2716,7 @@ addEventListener('DOMContentLoaded',function(){
 <!-- chanukah:start -->
 <script>
 /* Chanukah light: a hairline of gold at the top of the page with that night's lights,
-   added from the right, and a faint warm light from above that grows each night.
+   added from the right. No wash or glow behind content (his standing rule).
    Self-dating: shows only from the first evening through Zos Chanukah, 5787-5791.
    Preview any night with ?chanukah=1..8 (9 = Zos Chanukah). Nothing to remove afterward. */
 (function () {
@@ -2744,20 +2744,16 @@ addEventListener('DOMContentLoaded',function(){
       }
       return false;
     }
-    var dark = isDark(b), hd = isDark(document.elementFromPoint(innerWidth / 2, 1) || b);
-    var grow = 0.45 + 0.55 * night / 8;       // more light each night
+    var hd = isDark(document.elementFromPoint(innerWidth / 2, 1) || b);
     var css = document.createElement('style');
     css.textContent =
       '#chanukah-light{position:absolute;top:0;left:0;width:100%;height:0;z-index:2147483000;pointer-events:none}' +
-      '#chanukah-light .cl-wash{position:absolute;top:0;left:0;right:0;height:320px;' +
-        'background:radial-gradient(55% 260px at 50% 0,rgba(255,186,102,' + ((dark ? 0.16 : 0.12) * grow).toFixed(3) + '),transparent 72%);' +
-        (dark ? 'mix-blend-mode:screen;' : '') + '}' +
       '#chanukah-light .cl-line{position:absolute;top:0;left:0;right:0;height:1px;' +
         'background:linear-gradient(90deg,transparent,rgba(232,170,80,' + (hd ? .55 : .7) + ') 28%,rgba(255,210,140,.95) 50%,rgba(232,170,80,' + (hd ? .55 : .7) + ') 72%,transparent)}' +
       '#chanukah-light .cl-row{position:absolute;top:-2px;left:50%;transform:translateX(-50%);display:flex;gap:11px;align-items:flex-start;pointer-events:auto;padding:0 4px 4px}' +
       '#chanukah-light i{width:4px;height:4px;border-radius:50%;background:transparent;display:block;margin-top:2px}' +
       '#chanukah-light i.on{background:radial-gradient(circle,#fff6dc 0,#ffc25a 45%,#f08a1c 100%);' +
-        'box-shadow:0 0 3px 1px rgba(240,140,30,.85),0 1px 10px 3px rgba(240,140,30,' + (hd ? .5 : .35) + ');animation:cl-b 4.2s ease-in-out infinite}' +
+        'box-shadow:0 0 2px 1px rgba(240,140,30,' + (hd ? .8 : .6) + ');animation:cl-b 4.2s ease-in-out infinite}' +
       '#chanukah-light i.sh{margin:0 5px;width:5px;height:5px;margin-top:0}' +
       '@keyframes cl-b{0%,100%{opacity:1}50%{opacity:.72}}' +
       '@media (prefers-reduced-motion:reduce){#chanukah-light i.on{animation:none}}' +
@@ -2769,7 +2765,7 @@ addEventListener('DOMContentLoaded',function(){
       var lit = k > 8 - night;
       row += '<i' + (lit ? ' class="on" style="animation-delay:-' + (k * 0.53).toFixed(2) + 's"' : '') + '></i>';
     }
-    w.innerHTML = '<div class="cl-wash"></div><div class="cl-line"></div>' +
+    w.innerHTML = '<div class="cl-line"></div>' +
       '<div class="cl-row" role="img" aria-label="' + label + '" title="' + label + '">' + row + '</div>';
     b.appendChild(css); b.appendChild(w);
   }
