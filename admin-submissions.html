@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Submissions · beismoshiach.org</title>
+<link rel="stylesheet" href="/assets/site.css">
+<style>
+  .mod{max-width:900px;margin:24px auto;padding:0 20px;font-family:var(--display),Georgia,serif}
+  .mod h1{font-size:24px;color:var(--royal);margin:0 0 4px}
+  .mod .sub{color:var(--ink-soft,#666);margin:0 0 16px;font-size:14px}
+  .mod-key{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  .mod-key input{flex:1 1 260px;font:inherit;font-size:15px;padding:9px 12px;border:1px solid var(--parchment-edge);border-radius:5px;background:var(--surface,#fff);color:var(--ink,#1a1a1a)}
+  .mod button{font:inherit;font-size:14px;border-radius:4px;padding:7px 14px;cursor:pointer;border:1px solid var(--parchment-edge);background:var(--surface,#fff);color:var(--ink,#1a1a1a)}
+  .mod-key button{color:#fff;background:var(--royal);border:none;padding:9px 20px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+  .tabs button[aria-pressed=true]{background:var(--royal);color:#fff;border-color:var(--royal)}
+  #st{font-size:14px;color:var(--royal);min-height:20px;margin-bottom:10px}
+  .it{border:1px solid var(--parchment-edge);border-radius:7px;background:var(--surface,#fff);margin:0 0 14px;overflow:hidden}
+  .it-h{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--rule)}
+  .it-h h2{font-size:17px;margin:0;flex:1 1 300px}
+  .badge{font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;border:1px solid currentColor;border-radius:3px;padding:1px 6px}
+  .b-print{color:#a12}.b-new{color:#a70}.b-editing{color:#06c}.b-published{color:#161}.b-declined{color:#777}
+  .meta{font-family:var(--mono);font-size:12px;line-height:1.6;padding:8px 14px;border-bottom:1px solid var(--rule)}
+  .meta a{color:var(--royal)}
+  .body{padding:12px 14px;white-space:pre-wrap;line-height:1.55;font-size:16px;max-height:420px;overflow:auto}
+  .ph img{display:block;max-width:100%;max-height:420px;margin:0 14px 12px}
+  .acts{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--rule);background:rgba(0,0,0,.02)}
+  .acts .del{color:#a12;border-color:#d99;margin-left:auto}
+  .empty{color:var(--ink-soft,#666);font-style:italic}
+</style>
+</head>
+<body>
+<div class="mod">
+  <h1>Submissions</h1>
+  <p class="sub">Stories and articles readers send from <a href="/submit.html">/submit.html</a>. Same admin key as comment moderation.</p>
+  <div class="mod-key">
+    <input id="key" type="password" placeholder="Admin key" autocomplete="off">
+    <button id="load">Load</button>
+  </div>
+  <div class="tabs" id="tabs">
+    <button data-f="open" aria-pressed="true">Open</button>
+    <button data-f="print" aria-pressed="false">For print</button>
+    <button data-f="published" aria-pressed="false">Published</button>
+    <button data-f="declined" aria-pressed="false">Declined</button>
+    <button data-f="all" aria-pressed="false">All</button>
+  </div>
+  <div id="st"></div>
+  <div id="list"></div>
+</div>
+<script>
+(function(){
+  var keyEl = document.getElementById('key'), st = document.getElementById('st'),
+      list = document.getElementById('list'), items = [], filter = 'open';
+  var saved = sessionStorage.getItem('bm_admin_key'); if(saved) keyEl.value = saved;
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function api(q, opt){
+    opt = opt || {}; opt.headers = {'x-admin-key': keyEl.value.trim()};
+    return fetch('/api/submit' + q, opt).then(function(r){
+      if(r.status === 401) throw new Error('That key was not accepted.');
+      return r.json();
+    });
+  }
+  function load(){
+    sessionStorage.setItem('bm_admin_key', keyEl.value.trim());
+    st.textContent = 'Loading…';
+    api('?all=1').then(function(j){ items = j.items || []; render(); })
+      .catch(function(e){ st.textContent = e.message; });
+  }
+  function keep(i){
+    if(filter === 'all') return true;
+    if(filter === 'print') return i.print && i.status !== 'declined';
+    if(filter === 'open') return i.status === 'new' || i.status === 'editing';
+    return i.status === filter;
+  }
+  function render(){
+    var v = items.filter(keep);
+    st.textContent = v.length ? '' : '';
+    if(!v.length){ list.innerHTML = '<p class="empty">Nothing here.</p>'; return; }
+    list.innerHTML = v.map(function(i){
+      var d = new Date(i.ts);
+      return '<div class="it" data-id="' + esc(i.id) + '">' +
+        '<div class="it-h"><h2>' + esc(i.title || '(no title)') + '</h2>' +
+          (i.print ? '<span class="badge b-print">Print too</span>' : '') +
+          '<span class="badge b-' + esc(i.status) + '">' + esc(i.status) + '</span></div>' +
+        '<div class="meta">' + esc(i.kind === 'chanukah-miracle' ? 'Miracle story' : 'Article') + ' · ' +
+          esc(d.toLocaleString()) + '<br>' + esc(i.name) + (i.anon ? ' (publish without name)' : '') +
+          ' · <a href="mailto:' + esc(i.email) + '">' + esc(i.email) + '</a>' +
+          (i.phone ? ' · ' + esc(i.phone) : '') + (i.place ? ' · ' + esc(i.place) : '') + '</div>' +
+        '<div class="body">' + esc(i.body) + '</div>' +
+        (i.photo ? '<div class="ph"><button class="ld-ph">Show photo</button></div>' : '') +
+        '<div class="acts">' +
+          '<button data-s="editing">Editing</button><button data-s="published">Published</button>' +
+          '<button data-s="declined">Declined</button><button data-s="new">Back to new</button>' +
+          '<button class="cp">Copy text</button><button class="del">Delete</button></div></div>';
+    }).join('');
+  }
+  list.addEventListener('click', function(e){
+    var b = e.target.closest('button'); if(!b) return;
+    var card = b.closest('.it'), id = card.getAttribute('data-id'),
+        it = items.filter(function(x){ return x.id === id; })[0];
+    if(b.classList.contains('ld-ph')){
+      b.textContent = 'Loading…';
+      api('?photo=' + encodeURIComponent(id)).then(function(p){
+        b.outerHTML = '<img alt="" src="data:' + esc(p.type) + ';base64,' + p.b64 + '">';
+      }).catch(function(err){ b.textContent = err.message; });
+    } else if(b.dataset.s){
+      api('?id=' + encodeURIComponent(id) + '&status=' + b.dataset.s, {method:'PATCH'}).then(function(){
+        it.status = b.dataset.s; render();
+      }).catch(function(err){ st.textContent = err.message; });
+    } else if(b.classList.contains('cp')){
+      var t = (it.title ? it.title + '\n\n' : '') + it.body + '\n\n' + it.name + (it.place ? ', ' + it.place : '');
+      navigator.clipboard.writeText(t).then(function(){ b.textContent = 'Copied'; });
+    } else if(b.classList.contains('del')){
+      if(!confirm('Delete this submission and its photo for good?')) return;
+      api('?id=' + encodeURIComponent(id), {method:'DELETE'}).then(function(){
+        items = items.filter(function(x){ return x.id !== id; }); render();
+      }).catch(function(err){ st.textContent = err.message; });
+    }
+  });
+  document.getElementById('tabs').addEventListener('click', function(e){
+    var b = e.target.closest('button'); if(!b) return; filter = b.dataset.f;
+    [].forEach.call(this.querySelectorAll('button'), function(x){ x.setAttribute('aria-pressed', String(x === b)); });
+    render();
+  });
+  document.getElementById('load').addEventListener('click', load);
+  keyEl.addEventListener('keydown', function(e){ if(e.key === 'Enter') load(); });
+  if(saved) load();
+})();
+</script>
+</body>
+</html>

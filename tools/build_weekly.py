@@ -1575,6 +1575,32 @@ LEAD_PIN = {"s": "chanuka-alight-with-the-rebbe", "tag": "chanukah",
             "from": "2026-12-01", "until": "2026-12-12"}
 
 
+# The invitation to send a story (submit.html), under the lead. His ask,
+# 4 December 2026: readers' miracle stories in honor of Chanukah. The seasonal
+# strip stands through "until" on the reader's date; after it the plain line
+# takes its place by itself, so no rebuild is needed to turn it over.
+SUBMIT_CALL = {"until": "2026-12-12", "kick": "Chanukah · Readers’ stories",
+               "text": "Did you see a miracle? Send us your story, and we will publish readers’ stories over Chanukah.",
+               "btn": "Tell us your miracle"}
+SUBMIT_PLAIN = {"kick": "Readers", "text": "Have a story or an article for Beis Moshiach? Send it to the editors.",
+                "btn": "Send it to us"}
+
+
+def submit_html():
+    def one(c, until=None, after=None):
+        attr = (' data-until="%s"' % until if until else "") + (' data-after="%s"' % after if after else "")
+        return ('<a class="subcall" href="/submit.html"%s><span class="sc-k">%s</span>'
+                '<span class="sc-t">%s</span><span class="sc-b">%s</span></a>'
+                % (attr, esc(c["kick"]), esc(c["text"]), esc(c["btn"])))
+    u = SUBMIT_CALL["until"] if SUBMIT_CALL else None
+    return ('<div class="subwrap">%s%s</div>'
+            '<script>(function(){var t=new Date(),d=t.getFullYear()+"-"+("0"+(t.getMonth()+1)).slice(-2)+"-"+'
+            '("0"+t.getDate()).slice(-2);[].forEach.call(document.querySelectorAll(".subcall"),function(a){'
+            'var u=a.getAttribute("data-until"),f=a.getAttribute("data-after");'
+            'if((u&&d>u)||(f&&d<=f))a.remove();});})();</script>'
+            % (one(SUBMIT_CALL, until=u) if SUBMIT_CALL else "", one(SUBMIT_PLAIN, after=u)))
+
+
 def lead_pin_active(data, today=None):
     lp = LEAD_PIN
     today = today or datetime.date.today().isoformat()
@@ -2290,6 +2316,7 @@ def render_landing(data):
                   .replace("{{LEADPIN}}", esc("|".join([LEAD_PIN["s"], LEAD_PIN["tag"], LEAD_PIN["from"],
                                                         LEAD_PIN["until"]]) if LEAD_PIN else "")) \
                   .replace("{{REEL}}", reel_html()) \
+                  .replace("{{SUBMIT}}", submit_html()) \
                   .replace("{{NOW}}", now_html(fetch_now())) \
                   .replace("{{PINNED}}", esc(" ".join(sorted(pinned)))) \
                   .replace("{{SPOTLIGHT}}", spotlight_html()) \
@@ -2352,6 +2379,15 @@ LANDING = r"""<!DOCTYPE html><html lang="en"><head>
   .lead h1{font-family:var(--display);font-weight:900;font-size:clamp(1.75rem,3.2vw,2.75rem);
         line-height:.98;letter-spacing:-.02em;margin:0 0 1rem;color:var(--ink)}
   .lead:hover h1{color:var(--royal)}
+  /* the invitation to send a story, under the lead (submit.html) */
+  .subwrap{margin:1.1rem 0 1.4rem}
+  .subcall{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;padding:.75rem 1rem;
+        border:1px solid var(--rule);border-left:4px solid var(--royal);border-radius:4px;
+        background:var(--surface,#fff);color:var(--ink);text-decoration:none}
+  .subcall .sc-k{font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--royal)}
+  .subcall .sc-t{flex:1 1 320px;font-size:1rem;line-height:1.45}
+  .subcall .sc-b{font-weight:700;font-size:.95rem;color:#fff;background:var(--royal);border-radius:4px;padding:.45rem 1rem;white-space:nowrap}
+  .subcall:hover .sc-b{opacity:.9}
   .dek{font-size:1.05rem;line-height:1.6;color:var(--ink-soft);margin:0 0 1.1rem;max-width:46ch}
   /* the piece's own opening, under the magazine's dek */
   .lead-txt .open{font-size:.94rem;line-height:1.65;color:var(--ink-soft);opacity:.86;
@@ -2530,6 +2566,7 @@ LANDING = r"""<!DOCTYPE html><html lang="en"><head>
   <p class="kick" id="kick">This week · {{KICKER}}</p>
   <div id="lead">{{LEAD}}</div>
   </div>{{SPOTLIGHT}}</div>
+{{SUBMIT}}
 {{REEL}}{{FEATURE}}
 {{NOW}}
   <p class="kick">More for this week</p>

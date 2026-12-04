@@ -37,6 +37,14 @@ FEATURED_PIN = {
     "until": "2026-12-12",
 }
 
+# Wire videos the editor wants first in the grid, right under the featured
+# slot, through "until" on the visitor's date. The card itself still comes
+# from the wire (Gal Einai's feed); this only moves it to the front.
+# 4 December 2026, his pick: "The Feminine Force Behind All Inspiration".
+GRID_PINS = [
+    {"vid": "9Ykb28hXwRg", "until": "2026-12-12"},
+]
+
 raw = io.open(SECTIONS, encoding="utf-8").read()
 TIMELINE = raw.split("<!--TIMELINE-->")[1].split("<!--NOTE-->")[0].strip()
 NOTE = raw.split("<!--NOTE-->")[1].split("<!--PAIRS-->")[0].strip()
@@ -431,6 +439,14 @@ PAGE = r"""<!DOCTYPE html><html lang="en"><head>
        third-card rhythm drifts — which is what it did on the first build. */
     cards = weave(cards.filter(function(i){ return i.kind === 'archive'; }),
                   cards.filter(function(i){ return i.kind === 'wire'; }));
+    /* the editor's grid pins lead, in the order he gave them */
+    var gp = GRIDPIN.filter(function(p){ return !p.until || today() <= p.until; })
+                    .map(function(p){ return p.vid; });
+    if(gp.length){
+      var first = [];
+      gp.forEach(function(v){ cards.forEach(function(c){ if(c.vid === v) first.push(c); }); });
+      cards = first.concat(cards.filter(function(c){ return first.indexOf(c) < 0; }));
+    }
 
     grid.innerHTML = cards.slice(0, shown).map(card).join('');
     more.hidden = cards.length <= shown;
@@ -463,6 +479,11 @@ PAGE = r"""<!DOCTYPE html><html lang="en"><head>
      down within a day. In every other row the middle card is a Torah-lane
      piece until those run out: two on the first screen of twelve, beside six
      findings and four archive pieces. */
+  var GRIDPIN = __GRIDPIN__;
+  function today(){
+    var t = new Date();
+    return t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2);
+  }
   function weave(arch, wire){
     var ours = wire.filter(function(i){ return i.lane === 'torah'; }),
         sci = wire.filter(function(i){ return i.lane !== 'torah'; });
@@ -678,7 +699,8 @@ page = (PAGE.replace("__TIMELINE__", TIMELINE)
             .replace("__NOTE__", NOTE)
             .replace("__PAIRS__", PAIRS)
             .replace("__FEATPOOL__", _json.dumps(featured_pool(), ensure_ascii=False))
-            .replace("__FEATPIN__", _json.dumps(FEATURED_PIN, ensure_ascii=False)))
+            .replace("__FEATPIN__", _json.dumps(FEATURED_PIN, ensure_ascii=False))
+            .replace("__GRIDPIN__", _json.dumps(GRID_PINS, ensure_ascii=False)))
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 io.open(OUT, "w", encoding="utf-8").write(page)

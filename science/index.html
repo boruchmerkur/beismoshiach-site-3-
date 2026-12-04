@@ -644,6 +644,14 @@
        third-card rhythm drifts — which is what it did on the first build. */
     cards = weave(cards.filter(function(i){ return i.kind === 'archive'; }),
                   cards.filter(function(i){ return i.kind === 'wire'; }));
+    /* the editor's grid pins lead, in the order he gave them */
+    var gp = GRIDPIN.filter(function(p){ return !p.until || today() <= p.until; })
+                    .map(function(p){ return p.vid; });
+    if(gp.length){
+      var first = [];
+      gp.forEach(function(v){ cards.forEach(function(c){ if(c.vid === v) first.push(c); }); });
+      cards = first.concat(cards.filter(function(c){ return first.indexOf(c) < 0; }));
+    }
 
     grid.innerHTML = cards.slice(0, shown).map(card).join('');
     more.hidden = cards.length <= shown;
@@ -676,6 +684,11 @@
      down within a day. In every other row the middle card is a Torah-lane
      piece until those run out: two on the first screen of twelve, beside six
      findings and four archive pieces. */
+  var GRIDPIN = [{"vid": "9Ykb28hXwRg", "until": "2026-12-12"}];
+  function today(){
+    var t = new Date();
+    return t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2);
+  }
   function weave(arch, wire){
     var ours = wire.filter(function(i){ return i.lane === 'torah'; }),
         sci = wire.filter(function(i){ return i.lane !== 'torah'; });
