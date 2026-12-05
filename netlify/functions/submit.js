@@ -7,6 +7,7 @@
 //   POST   /api/submit                  multipart form -> { ok: true }
 //   GET    /api/submit?all=1            -> { items: [...] }          (admin)
 //   GET    /api/submit?photo=ID         -> { type, b64 }             (admin)
+//   GET    /api/submit?count=1          -> { new, editing, print, newest }  (x-count-key = SUBMIT_COUNT_KEY; the-dash)
 //   PATCH  /api/submit?id=ID&status=S   -> { ok }                    (admin; new|editing|published|declined)
 //   DELETE /api/submit?id=ID            -> { ok }                    (admin)
 import { getStore } from "@netlify/blobs";
@@ -77,6 +78,23 @@ export default async (req) => {
     }
     await store.setJSON("sub/" + id, { id, ...sub, status: "new", ts: Date.now() });
     return json({ ok: true }, 201);
+  }
+
+  // counts only, no content: for the-dash's Fix page (seo-audit/gsc_fix.py), with its own key
+  if (req.method === "GET" && url.searchParams.get("count") === "1") {
+    const k = process.env.SUBMIT_COUNT_KEY;
+    if (!k || req.headers.get("x-count-key") !== k) return json({ error: "Unauthorized." }, 401);
+    const { blobs } = await store.list({ prefix: "sub/" });
+    const c = { new: 0, editing: 0, print: 0, newest: null };
+    for (const b of blobs) {
+      const o = await store.get(b.key, { type: "json" });
+      if (!o) continue;
+      if (o.status === "new") c.new++;
+      if (o.status === "editing") c.editing++;
+      if (o.print && (o.status === "new" || o.status === "editing")) c.print++;
+      if (o.status === "new" && (!c.newest || o.ts > c.newest)) c.newest = o.ts;
+    }
+    return json(c);
   }
 
   if (!isAdmin(req)) return json({ error: "Unauthorized." }, 401);
