@@ -436,11 +436,24 @@ RTL = """<style>
   .wk.has-first .top .kick{margin-top:1.2rem}
   .wk.has-first .lead{grid-template-columns:.8fr 1.2fr}
   .lead{align-items:start}      /* the headline at the top beside a tall photograph, not floated mid-way down */
+  .subcall{border-left:1px solid var(--rule);border-right:4px solid var(--royal)}
+  .subcall .sc-k{font-family:'Frank Ruhl Libre',serif;letter-spacing:0;text-transform:none;font-size:.9rem;font-weight:700}
+  .subcall .sc-t{font-size:1.05rem}
   .pchips{display:flex;flex-wrap:wrap;gap:.5rem;padding-bottom:clamp(2rem,5vw,3rem)}
   .pchips a{border:1px solid var(--parchment-edge);border-radius:999px;padding:.45rem .9rem;color:var(--ink);font-size:.95rem}
   .pchips a:hover{border-color:var(--gold-bright);color:var(--royal);background:var(--parchment-deep)}
   .pchips b{font-weight:400;color:var(--ink-soft);font-size:.8rem}
 </style>"""
+
+
+def submit_strip():
+    """The invitation to send a story (he/submit.html), under the lead, on the
+    English landing's dates (B.SUBMIT_CALL["until"])."""
+    call = dict(B.SUBMIT_CALL, kick="חנוכה · סיפורי קוראים",
+                text="ראיתם נס? שלחו לנו את הסיפור, ונפרסם את סיפורי הקוראים במשך חנוכה.",
+                btn="ספרו לנו על הנס") if B.SUBMIT_CALL else None
+    plain = {"kick": "קוראים", "text": "יש לכם סיפור או כתבה לבית משיח? שלחו אותם לעורכים.", "btn": "שלחו לנו"}
+    return B.submit_html(call, plain, href="submit.html")
 
 
 def main():
@@ -473,7 +486,8 @@ def main():
                  "FIRST": first, "HASFIRST": hasfirst, "KICKER": esc(kicker),
                  "LEAD": lead_html(lead, why[lead["slug"]]),
                  "CARDS": "".join(card_html(a, why[a["slug"]]) for a in cards),
-                 "CHIPS": chips, "WEEK": wk["w"], "NOW": now, "BELOW": below}.items():
+                 "CHIPS": chips, "WEEK": wk["w"], "NOW": now, "BELOW": below,
+                 "SUBMIT": submit_strip()}.items():
         page = page.replace("{{%s}}" % k, v)
     old = io.open(os.path.join(HE, "index.html"), encoding="utf-8", newline="").read()
     # keep the network block, credit and install code the site-wide tools stamp in
@@ -510,6 +524,7 @@ TEMPLATE = """<!DOCTYPE html><html lang="he" dir="rtl"><head>
   <p class="kick" id="kick">{{KICKER}}</p>
   <div id="lead">{{LEAD}}</div>
   </div></div>
+{{SUBMIT}}
 {{BELOW}}{{NOW}}  <p class="kick">עוד לשבוע הזה</p>
   <div class="row reveal" id="cards">{{CARDS}}</div>
   <p class="kick">מדורים</p>

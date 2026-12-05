@@ -1586,19 +1586,22 @@ SUBMIT_PLAIN = {"kick": "Readers", "text": "Have a story or an article for Beis 
                 "btn": "Send it to us"}
 
 
-def submit_html():
+def submit_html(call=None, plain=None, href="/submit.html"):
+    """The strip; tools/build_he_landing.py calls it with the Hebrew words."""
+    SUBMIT_CALL_, SUBMIT_PLAIN_ = (call, plain) if plain else (SUBMIT_CALL, SUBMIT_PLAIN)
+
     def one(c, until=None, after=None):
         attr = (' data-until="%s"' % until if until else "") + (' data-after="%s"' % after if after else "")
-        return ('<a class="subcall" href="/submit.html"%s><span class="sc-k">%s</span>'
+        return ('<a class="subcall" href="%s"%s><span class="sc-k">%s</span>'
                 '<span class="sc-t">%s</span><span class="sc-b">%s</span></a>'
-                % (attr, esc(c["kick"]), esc(c["text"]), esc(c["btn"])))
-    u = SUBMIT_CALL["until"] if SUBMIT_CALL else None
+                % (href, attr, esc(c["kick"]), esc(c["text"]), esc(c["btn"])))
+    u = SUBMIT_CALL_["until"] if SUBMIT_CALL_ else None
     return ('<div class="subwrap">%s%s</div>'
             '<script>(function(){var t=new Date(),d=t.getFullYear()+"-"+("0"+(t.getMonth()+1)).slice(-2)+"-"+'
             '("0"+t.getDate()).slice(-2);[].forEach.call(document.querySelectorAll(".subcall"),function(a){'
             'var u=a.getAttribute("data-until"),f=a.getAttribute("data-after");'
             'if((u&&d>u)||(f&&d<=f))a.remove();});})();</script>'
-            % (one(SUBMIT_CALL, until=u) if SUBMIT_CALL else "", one(SUBMIT_PLAIN, after=u)))
+            % (one(SUBMIT_CALL_, until=u) if SUBMIT_CALL_ else "", one(SUBMIT_PLAIN_, after=u)))
 
 
 def lead_pin_active(data, today=None):

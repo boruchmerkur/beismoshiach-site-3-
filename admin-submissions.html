@@ -52,7 +52,13 @@
 <script>
 (function(){
   var keyEl = document.getElementById('key'), st = document.getElementById('st'),
-      list = document.getElementById('list'), items = [], filter = 'open';
+      list = document.getElementById('list'), items = [], filter = 'open', printTo = {};
+  function dest(i){ return i.print ? printTo[i.lang || 'en'] : null; }
+  function mailBody(i){
+    return (i.title ? i.title + '\n\n' : '') + i.body + '\n\n' + i.name + (i.place ? ', ' + i.place : '') +
+      '\n' + i.email + (i.phone ? ' · ' + i.phone : '') + (i.anon ? '\n(Asked to be published without a name.)' : '') +
+      '\n\nSent from beismoshiach.org/submit' + (i.lang === 'he' ? '/he' : '') + ', ' + new Date(i.ts).toLocaleDateString() + '.';
+  }
   var saved = sessionStorage.getItem('bm_admin_key'); if(saved) keyEl.value = saved;
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function api(q, opt){
@@ -65,7 +71,7 @@
   function load(){
     sessionStorage.setItem('bm_admin_key', keyEl.value.trim());
     st.textContent = 'Loading…';
-    api('?all=1').then(function(j){ items = j.items || []; render(); })
+    api('?all=1').then(function(j){ items = j.items || []; printTo = j.printTo || {}; render(); })
       .catch(function(e){ st.textContent = e.message; });
   }
   function keep(i){
@@ -81,19 +87,22 @@
     list.innerHTML = v.map(function(i){
       var d = new Date(i.ts);
       return '<div class="it" data-id="' + esc(i.id) + '">' +
-        '<div class="it-h"><h2>' + esc(i.title || '(no title)') + '</h2>' +
+        '<div class="it-h"><h2 dir="auto">' + esc(i.title || '(no title)') + '</h2>' +
           (i.print ? '<span class="badge b-print">Print too</span>' : '') +
           '<span class="badge b-' + esc(i.status) + '">' + esc(i.status) + '</span></div>' +
-        '<div class="meta">' + esc(i.kind === 'chanukah-miracle' ? 'Miracle story' : 'Article') + ' · ' +
+        '<div class="meta">' + esc(i.kind === 'chanukah-miracle' ? 'Miracle story' : 'Article') +
+          (i.lang === 'he' ? ' · Hebrew' : '') + ' · ' +
           esc(d.toLocaleString()) + '<br>' + esc(i.name) + (i.anon ? ' (publish without name)' : '') +
           ' · <a href="mailto:' + esc(i.email) + '">' + esc(i.email) + '</a>' +
           (i.phone ? ' · ' + esc(i.phone) : '') + (i.place ? ' · ' + esc(i.place) : '') + '</div>' +
-        '<div class="body">' + esc(i.body) + '</div>' +
+        '<div class="body" dir="auto">' + esc(i.body) + '</div>' +
         (i.photo ? '<div class="ph"><button class="ld-ph">Show photo</button></div>' : '') +
         '<div class="acts">' +
           '<button data-s="editing">Editing</button><button data-s="published">Published</button>' +
           '<button data-s="declined">Declined</button><button data-s="new">Back to new</button>' +
-          '<button class="cp">Copy text</button><button class="del">Delete</button></div></div>';
+          (dest(i) ? '<button class="fw">Send to ' + esc(dest(i).name) + '</button>' : '') +
+          '<button class="cp">Copy text</button><button class="del">Delete</button></div>' +
+          (i.forwarded ? '<div class="meta">Opened an email to ' + esc(i.forwarded) + '.</div>' : '') + '</div>';
     }).join('');
   }
   list.addEventListener('click', function(e){
@@ -103,12 +112,27 @@
     if(b.classList.contains('ld-ph')){
       b.textContent = 'Loading…';
       api('?photo=' + encodeURIComponent(id)).then(function(p){
-        b.outerHTML = '<img alt="" src="data:' + esc(p.type) + ';base64,' + p.b64 + '">';
+        var src = 'data:' + esc(p.type) + ';base64,' + p.b64;
+        b.outerHTML = '<img alt="" src="' + src + '"><p style="margin:0 14px 12px"><a download="' +
+          esc((it.name || 'photo').replace(/[^\w֐-׿ -]/g, '')) + '.' + (p.type.split('/')[1] || 'jpg') +
+          '" href="' + src + '">Save photo</a></p>';
       }).catch(function(err){ b.textContent = err.message; });
     } else if(b.dataset.s){
       api('?id=' + encodeURIComponent(id) + '&status=' + b.dataset.s, {method:'PATCH'}).then(function(){
         it.status = b.dataset.s; render();
       }).catch(function(err){ st.textContent = err.message; });
+    } else if(b.classList.contains('fw')){
+      /* opens his own mail program with the piece in it; he presses Send. A body past
+         about 1,800 characters can be cut off in a mailto link, so a long one goes
+         to the clipboard and the email says to paste it. The photo is not carried:
+         Show photo, then save it and attach. */
+      var to = dest(it), body = mailBody(it), subj = (it.lang === 'he' ? 'לדפוס: ' : 'For print: ') +
+        (it.title || (it.kind === 'chanukah-miracle' ? (it.lang === 'he' ? 'סיפור נס' : 'Miracle story') : 'Article')) + ' · ' + it.name;
+      var long = encodeURIComponent(body).length > 1800;
+      if(long){ navigator.clipboard.writeText(body); body = (it.lang === 'he' ? '(הטקסט המלא הועתק; הדביקו כאן)' : '(Full text copied; paste it here.)'); }
+      location.href = 'mailto:' + to.email + '?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(body);
+      it.forwarded = to.name + (long ? ' (text on the clipboard; paste it in)' : '') + (it.photo ? '; attach the photo yourself' : '');
+      render();
     } else if(b.classList.contains('cp')){
       var t = (it.title ? it.title + '\n\n' : '') + it.body + '\n\n' + it.name + (it.place ? ', ' + it.place : '');
       navigator.clipboard.writeText(t).then(function(){ b.textContent = 'Copied'; });

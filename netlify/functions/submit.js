@@ -17,7 +17,11 @@ export const config = { path: "/api/submit" };
 const LIMIT = { name: 80, email: 120, phone: 40, place: 80, title: 160, body: 30000 };
 const PHOTO_MAX = 4 * 1024 * 1024;
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const STATUSES = ["new", "editing", "published", "declined"];
+// Who receives a piece the reader asked to send to the print magazine, by the
+// language it was sent in. His ruling, 5 December 2026: Hebrew print pieces go
+// to Shraga Crombie. Kept here, not in the public review page's source.
+const PRINT_TO = { he: { name: "Shraga Crombie", email: "shragac@gmail.com" } };
+const STATUSES =["new", "editing", "published", "declined"];
 const KINDS = ["chanukah-miracle", "article"];
 
 const clean = (s) =>
@@ -52,6 +56,7 @@ export default async (req) => {
       name: v("name"), email: v("email"), phone: v("phone"), place: v("place"),
       title: v("title"), body: v("body"),
       kind: KINDS.includes(clean(f.get("kind"))) ? clean(f.get("kind")) : "article",
+      lang: f.get("lang") === "he" ? "he" : "en",
       print: f.get("print") === "yes",
       anon: f.get("anon") === "yes",
       edits: f.get("edits") === "yes",
@@ -113,7 +118,7 @@ export default async (req) => {
       if (o) items.push(o);
     }
     items.sort((a, z) => z.ts - a.ts);
-    return json({ items });
+    return json({ items, printTo: PRINT_TO });
   }
 
   const id = safeId(url.searchParams.get("id"));

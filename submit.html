@@ -18,10 +18,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,900;1,9..144,400&family=Geist:wght@300;400;500;600;700&family=Frank+Ruhl+Libre:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/site.css">
 <link rel="canonical" href="https://beismoshiach.org/submit.html">
-<meta name="description" content="Send Beis Moshiach a miracle story or an article. Readers’ Chanukah miracle stories appear on beismoshiach.org.">
+<link rel="alternate" hreflang="en" href="https://beismoshiach.org/submit.html">
+<link rel="alternate" hreflang="he" href="https://beismoshiach.org/he/submit.html">
+<meta name="description" content="Send Beis Moshiach a miracle story or an article.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Tell Us Your Miracle">
-<meta property="og:description" content="Send Beis Moshiach a miracle story or an article. Readers’ Chanukah miracle stories appear on beismoshiach.org.">
+<meta property="og:description" content="Send Beis Moshiach a miracle story or an article.">
 <meta property="og:url" content="https://beismoshiach.org/submit.html">
 <meta property="og:site_name" content="beismoshiach.org">
 <meta name="twitter:card" content="summary">
@@ -32,10 +34,11 @@
 .sb-head h1{font-family:var(--display),Georgia,serif;font-size:clamp(1.75rem,3vw,2.5rem);line-height:1.12;margin:0 0 .6rem}
 .sb-head .lede{font-size:1.06rem;line-height:1.6;margin:0}
 .sb{max-width:760px;margin:0 auto;padding:1rem 1.2rem 3rem;display:grid;gap:.9rem}
-.sb-note{margin:0;padding:.7rem .9rem;border-left:3px solid var(--royal);background:var(--surface,#fff);font-size:.95rem;line-height:1.5}
+.sb-note{margin:0;padding:.7rem .9rem;border-inline-start:3px solid var(--royal);background:var(--surface,#fff);font-size:.95rem;line-height:1.5}
 .sb label{display:grid;gap:.3rem;font-weight:600;font-size:.95rem}
 .sb label span{font-weight:400;opacity:.75}
 .sb input:not([type=checkbox]):not([type=radio]),.sb textarea{font:inherit;font-weight:400;font-size:1rem;padding:.6rem .7rem;border:1px solid var(--parchment-edge,#ccc);border-radius:4px;background:var(--surface,#fff);color:var(--ink,#1a1a1a);width:100%;box-sizing:border-box}
+[dir=rtl] .sb input[dir=ltr]{text-align:right}
 .sb textarea{line-height:1.55;resize:vertical}
 .sb-row{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}
 @media(max-width:620px){.sb-row{grid-template-columns:1fr}}
@@ -65,7 +68,7 @@
       <a href="/collections">Collections</a><a href="/science/">Convergence</a>
       <a href="/archives">Archives</a>
       <a href="/search">Search</a>
-      <a class="langsw" href="/he/">עברית</a>
+      <a class="langsw" href="/he/submit.html">עברית</a>
     </nav>
   </div>
 </header>
@@ -77,8 +80,8 @@
 </div>
 
 <form id="sub" class="sb" novalidate>
-  <p class="sb-note"><b>Light edits.</b> Our editors make light edits for clarity, length and style before
-  anything is published, and we email you before your piece appears.</p>
+  <input type="hidden" name="lang" value="en">
+  <p class="sb-note"><b>Light edits.</b> Our editors make light edits for clarity, length and style before anything is published, and we email you before your piece appears.</p>
 
   <fieldset class="sb-kind">
     <legend>What are you sending?</legend>
@@ -88,14 +91,14 @@
 
   <div class="sb-row">
     <label>Your name<input name="name" required maxlength="80" autocomplete="name"></label>
-    <label>Email<input name="email" type="email" required maxlength="120" autocomplete="email"></label>
+    <label>Email<input name="email" type="email" required maxlength="120" autocomplete="email" dir="ltr"></label>
   </div>
   <div class="sb-row">
-    <label>Phone <span>(optional)</span><input name="phone" maxlength="40" autocomplete="tel"></label>
+    <label>Phone <span>(optional)</span><input name="phone" maxlength="40" autocomplete="tel" dir="ltr"></label>
     <label>City and country <span>(optional)</span><input name="place" maxlength="80"></label>
   </div>
   <label>Title <span>(optional)</span><input name="title" maxlength="160"></label>
-  <label>Your story<textarea name="body" required rows="14" maxlength="30000"
+  <label>Your story<textarea name="body" required rows="14" maxlength="30000" dir="auto"
     placeholder="What happened, where, and when. Names, places and dates help."></textarea></label>
 
   <label>A photo <span>(optional: JPEG, PNG or WebP)</span>
@@ -105,8 +108,7 @@
 
   <div class="sb-checks">
     <label class="sb-check sb-print"><input type="checkbox" name="print" value="yes">
-      <span><b>Also send it to the Beis Moshiach print magazine.</b> The magazine’s editors decide
-      what appears in print.</span></label>
+      <span><b>Also send it to the Beis Moshiach print magazine.</b> The magazine’s editors decide what appears in print.</span></label>
     <label class="sb-check"><input type="checkbox" name="anon" value="yes">
       Publish it without my name.</label>
     <label class="sb-check"><input type="checkbox" name="edits" value="yes" required>
@@ -125,6 +127,7 @@
 
 <script>
 (function(){
+  var M = {"e_name": "Please give your name.", "e_email": "Please give an email address we can reach you at.", "e_body": "Please tell us the story.", "e_photo": "Please confirm you may share the photo.", "e_edits": "Please tick the box about light edits.", "e_net": "It did not go through. Please check your connection and try again.", "e_srv": null, "send": "Send", "sending": "Sending…"};
   var f = document.getElementById('sub'), F = f.elements, msg = document.getElementById('sb-msg'),
       file = F['photo'], ok = document.getElementById('photo-ok');
   file.addEventListener('change', function(){ ok.hidden = !file.files.length; });
@@ -148,25 +151,24 @@
   }
   f.addEventListener('submit', function(e){
     e.preventDefault(); msg.textContent = '';
-    if(!F['name'].value.trim()) return say('Please give your name.', F['name']);
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(F['email'].value.trim())) return say('Please give an email address we can reach you at.', F['email']);
-    if(F['body'].value.trim().length < 40) return say('Please tell us the story.', F['body']);
-    if(file.files.length && !F['photo_ok'].checked) return say('Please confirm you may share the photo.', F['photo_ok']);
-    if(!F['edits'].checked) return say('Please tick the box about light edits.', F['edits']);
-    var btn = f.querySelector('button'); btn.disabled = true; btn.textContent = 'Sending…';
+    if(!F['name'].value.trim()) return say(M.e_name, F['name']);
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(F['email'].value.trim())) return say(M.e_email, F['email']);
+    if(F['body'].value.trim().length < 40) return say(M.e_body, F['body']);
+    if(file.files.length && !F['photo_ok'].checked) return say(M.e_photo, F['photo_ok']);
+    if(!F['edits'].checked) return say(M.e_edits, F['edits']);
+    var btn = f.querySelector('button'); btn.disabled = true; btn.textContent = M.sending;
     shrink(file.files[0]).then(function(p){
       var d = new FormData(f);
       d.delete('photo'); if(p) d.append('photo', p);
       return fetch('/api/submit', {method:'POST', body:d});
     }).then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
       .then(function(r){
-        if(!r.ok) throw new Error(r.j.error || 'Something went wrong.');
+        if(!r.ok) throw new Error(M.e_srv || r.j.error || 'Something went wrong.');
         f.hidden = true; var d = document.getElementById('sb-done'); d.hidden = false;
         d.scrollIntoView({block:'center'});
       }).catch(function(err){
-        btn.disabled = false; btn.textContent = 'Send';
-        say((err && err.message && err.message !== 'Failed to fetch') ? err.message :
-            'It did not go through. Please check your connection and try again.');
+        btn.disabled = false; btn.textContent = M.send;
+        say((err && err.message && err.message !== 'Failed to fetch') ? err.message : M.e_net);
       });
   });
   function say(t, el){ msg.textContent = t; if(el && el.focus) el.focus(); }
