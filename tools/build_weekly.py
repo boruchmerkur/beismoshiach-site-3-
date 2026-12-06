@@ -1278,7 +1278,30 @@ MEMORIAL = {
 # "until" takes the slot off the page by itself on the visitor's own date, so
 # it needs no run to come down: last day Wednesday 2 December 2026 (23 Kislev).
 # Set FEATURE = None at the next run after that.
+# Came down at the run of 6 December 2026 (26 Kislev, page for Shabbos Mikeitz),
+# its "until" of 2 December past; kept as _FEATURE_PEACEFUL_WARRIOR_5787 below
+# for the shape of an entry.
 FEATURE = [
+    # 30 November 2026, his word ("promote and put it on BM too"): the sicha of
+    # Shabbos Vayishlach 16 Kislev 5752, the moon drawing near the sun, from 19
+    # Kislev to Chanukah (tools/build_moon_near_sun.py; the text is torah.today's).
+    # Set first under the Peaceful Warrior; after 2 December it opens the page
+    # alone, through the last day of Chanukah, Saturday 12 December (2 Teves).
+    {
+        "href": "articles/when-the-moon-draws-near.html",
+        "kicker": "From 19 Kislev to Chanukah",
+        "title": "When the Moon Draws Near the Sun",
+        "dek": "On Shabbos Vayishlach 5752 the Rebbe asked why 19 Kislev and "
+               "Chanukah fall in the half of the month when the moon is waning. "
+               "His answer: the moon shrinks as it draws near the sun, on its way "
+               "to the day its light will be like the sun’s.",
+        "img": "storage/featured/moon-near-sun.jpg",
+        "meta": "Rabbi Boruch Merkur",
+        "until": "2026-12-12",
+        "first": False,       # under the Chanukah lead since 1 December (his word)
+    },
+]
+_FEATURE_PEACEFUL_WARRIOR_5787 = [
     {
         "href": "articles/the-peaceful-warrior.html",
         "kicker": "Yud-Tes Kislev",
@@ -1301,24 +1324,6 @@ FEATURE = [
         # Yud-Tes Kislev is past; the Chanukah lead opens the page and this
         # sits under it, beside When the Moon.
         "first": False,
-    },
-    # 30 November 2026, his word ("promote and put it on BM too"): the sicha of
-    # Shabbos Vayishlach 16 Kislev 5752, the moon drawing near the sun, from 19
-    # Kislev to Chanukah (tools/build_moon_near_sun.py; the text is torah.today's).
-    # Set first under the Peaceful Warrior; after 2 December it opens the page
-    # alone, through the last day of Chanukah, Saturday 12 December (2 Teves).
-    {
-        "href": "articles/when-the-moon-draws-near.html",
-        "kicker": "From 19 Kislev to Chanukah",
-        "title": "When the Moon Draws Near the Sun",
-        "dek": "On Shabbos Vayishlach 5752 the Rebbe asked why 19 Kislev and "
-               "Chanukah fall in the half of the month when the moon is waning. "
-               "His answer: the moon shrinks as it draws near the sun, on its way "
-               "to the day its light will be like the sun’s.",
-        "img": "storage/featured/moon-near-sun.jpg",
-        "meta": "Rabbi Boruch Merkur",
-        "until": "2026-12-12",
-        "first": False,       # under the Chanukah lead since 1 December (his word)
     },
 ]
 _FEATURE_MANY_WATERS_5787 = [
