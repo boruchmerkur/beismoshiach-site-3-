@@ -1300,6 +1300,22 @@ FEATURE = [
         "until": "2026-12-12",
         "first": False,       # under the Chanukah lead since 1 December (his word)
     },
+    # 11 December 2026, his word ("do 1 and 2"): his truth-or-rumor piece on the
+    # Rebbe and Netanyahu. Its one home is thetreeoflifebooks.com, so this is a
+    # link out, not a copy (one piece, one home). No picture: it runs as type.
+    # Shows through the week of Vayigash; comes down by itself after 19 December.
+    {
+        "href": "https://thetreeoflifebooks.com/articles/rebbe-netanyahu-keys.html",
+        "kicker": "Truth or Rumor",
+        "title": "Did the Rebbe Tell Netanyahu He Would Rule Until Moshiach?",
+        "dek": "A line said to be the Rebbe’s, that Netanyahu will stay in office "
+               "until he hands the keys to Moshiach, is going around again. What "
+               "the Rebbe is on record as telling him, and where the line about "
+               "the keys comes from.",
+        "meta": "Rabbi Boruch Merkur · The Tree of Life",
+        "until": "2026-12-19",
+        "first": False,
+    },
 ]
 _FEATURE_PEACEFUL_WARRIOR_5787 = [
     {
