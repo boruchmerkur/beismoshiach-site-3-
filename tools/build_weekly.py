@@ -1302,8 +1302,13 @@ FEATURE = [
     },
     # 11 December 2026, his word ("do 1 and 2"): his truth-or-rumor piece on the
     # Rebbe and Netanyahu. Its one home is thetreeoflifebooks.com, so this is a
-    # link out, not a copy (one piece, one home). No picture: it runs as type.
+    # link out, not a copy (one piece, one home).
     # Shows through the week of Vayigash; comes down by itself after 19 December.
+    # 13 December 2026, his word ("lead with this on all relevant pages ... make
+    # sure pic is included"): it now opens the page, above the week's lead. No
+    # photograph of the Rebbe with Netanyahu is ours to use, so (his pick) it
+    # runs on the Rebbe close-up we hold, held to the text's height as the
+    # Peaceful Warrior was.
     {
         "href": "https://thetreeoflifebooks.com/articles/rebbe-netanyahu-keys.html",
         "kicker": "Truth or Rumor",
@@ -1312,9 +1317,11 @@ FEATURE = [
                "until he hands the keys to Moshiach, is going around again. What "
                "the Rebbe is on record as telling him, and where the line about "
                "the keys comes from.",
+        "img": "storage/featured/rebbe-smiling.jpg",
+        "figstyle": "max-width:15rem;justify-self:center",
         "meta": "Rabbi Boruch Merkur · The Tree of Life",
         "until": "2026-12-19",
-        "first": False,
+        "first": True,
     },
 ]
 _FEATURE_PEACEFUL_WARRIOR_5787 = [
