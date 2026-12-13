@@ -1281,25 +1281,10 @@ MEMORIAL = {
 # Came down at the run of 6 December 2026 (26 Kislev, page for Shabbos Mikeitz),
 # its "until" of 2 December past; kept as _FEATURE_PEACEFUL_WARRIOR_5787 below
 # for the shape of an entry.
+# The moon entry ("When the Moon Draws Near the Sun") came down at the run of
+# 13 December 2026, its "until" of 12 December (2 Teves, last day of Chanukah)
+# past.
 FEATURE = [
-    # 30 November 2026, his word ("promote and put it on BM too"): the sicha of
-    # Shabbos Vayishlach 16 Kislev 5752, the moon drawing near the sun, from 19
-    # Kislev to Chanukah (tools/build_moon_near_sun.py; the text is torah.today's).
-    # Set first under the Peaceful Warrior; after 2 December it opens the page
-    # alone, through the last day of Chanukah, Saturday 12 December (2 Teves).
-    {
-        "href": "articles/when-the-moon-draws-near.html",
-        "kicker": "From 19 Kislev to Chanukah",
-        "title": "When the Moon Draws Near the Sun",
-        "dek": "On Shabbos Vayishlach 5752 the Rebbe asked why 19 Kislev and "
-               "Chanukah fall in the half of the month when the moon is waning. "
-               "His answer: the moon shrinks as it draws near the sun, on its way "
-               "to the day its light will be like the sun’s.",
-        "img": "storage/featured/moon-near-sun.jpg",
-        "meta": "Rabbi Boruch Merkur",
-        "until": "2026-12-12",
-        "first": False,       # under the Chanukah lead since 1 December (his word)
-    },
     # 11 December 2026, his word ("do 1 and 2"): his truth-or-rumor piece on the
     # Rebbe and Netanyahu. Its one home is thetreeoflifebooks.com, so this is a
     # link out, not a copy (one piece, one home).
@@ -1597,8 +1582,11 @@ NOT_LEAD = {
 # drops to a card. None for no pin. 1 December 2026, his ask for a better
 # Chanukah lead than "Chanuka stories": the diary of Chanukah with the Rebbe,
 # over the photograph of the menorah being lit in 770.
-LEAD_PIN = {"s": "chanuka-alight-with-the-rebbe", "tag": "chanukah",
-            "from": "2026-12-01", "until": "2026-12-12"}
+# The Chanukah pin came down at the run of 13 December 2026, its "until" of
+# 12 December past; it was:
+#   {"s": "chanuka-alight-with-the-rebbe", "tag": "chanukah",
+#    "from": "2026-12-01", "until": "2026-12-12"}
+LEAD_PIN = None
 
 
 # The invitation to send a story (submit.html), under the lead. His ask,

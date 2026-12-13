@@ -17,7 +17,7 @@ import html, io, os, re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 E = html.escape
-SEASON = True       # the Chanukah call; False = the general invitation
+SEASON = False      # the Chanukah call (off from 13 December 2026); False = the general invitation
 
 T = {
     "en": {
