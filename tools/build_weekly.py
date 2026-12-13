@@ -1305,10 +1305,9 @@ FEATURE = [
     # link out, not a copy (one piece, one home).
     # Shows through the week of Vayigash; comes down by itself after 19 December.
     # 13 December 2026, his word ("lead with this on all relevant pages ... make
-    # sure pic is included"): it now opens the page, above the week's lead. No
-    # photograph of the Rebbe with Netanyahu is ours to use, so (his pick) it
-    # runs on the Rebbe close-up we hold, held to the text's height as the
-    # Peaceful Warrior was.
+    # sure pic is included"): it now opens the page, above the week's lead, on
+    # the article's own photograph (Rabbi Nachshon and Rabbi Taub with their
+    # albums; Yaakov Kanyas / Beis Moshiach), copied into storage/featured/.
     {
         "href": "https://thetreeoflifebooks.com/articles/rebbe-netanyahu-keys.html",
         "kicker": "Truth or Rumor",
@@ -1317,8 +1316,7 @@ FEATURE = [
                "until he hands the keys to Moshiach, is going around again. What "
                "the Rebbe is on record as telling him, and where the line about "
                "the keys comes from.",
-        "img": "storage/featured/rebbe-smiling.jpg",
-        "figstyle": "max-width:15rem;justify-self:center",
+        "img": "storage/featured/nachshon-taub-albums.jpg",
         "meta": "Rabbi Boruch Merkur · The Tree of Life",
         "until": "2026-12-19",
         "first": True,
