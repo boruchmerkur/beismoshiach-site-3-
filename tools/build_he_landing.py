@@ -188,6 +188,19 @@ def choose(arts, wk, tags):
             why[lead["slug"]] = lab
             used.add(lead["slug"])
             break
+    if not lead and pools:
+        # No photographed piece for the week (Vayigash, 13 December 2026: the
+        # build stopped here and the Chanukah page stayed up three days past
+        # the festival). The week's D'var Malchus leads as type instead, or
+        # failing that the first piece with a headline that fits.
+        lab, pool = pools[0]
+        lead = (next((a for a in pool if a["dept"] == "דבר מלכות" and headline_ok(a)), None)
+                or next((a for a in pool if headline_ok(a)), pool[0]))
+        why[lead["slug"]] = lab
+        used.add(lead["slug"])
+    if lead:    # the same piece imported twice ("361838808734", "361838808734-2965")
+        base = lead["slug"].split("-")[0]
+        used.update(a["slug"] for a in arts if base.isdigit() and a["slug"].split("-")[0] == base)
     cards, i = [], 0
     while len(cards) < 6 and any(pools):
         lab, pool = pools[i % len(pools)]
@@ -214,6 +227,10 @@ def meta(a):
 
 
 def lead_html(a, why):
+    if not a["img"]:
+        return ('<a class="lead type" href="articles/%s.html"><div class="lead-txt"><span class="why">%s</span>'
+                '<h1>%s</h1><p class="dek">%s</p><p class="meta">%s</p></div></a>'
+                % (esc(a["slug"]), esc(why), esc(a["t"]), esc(cut(a["open"], 420)), meta(a)))
     return ('<a class="lead" href="articles/%s.html"><figure class="lead-shot"><img src="%s" alt="" '
             'loading="eager" fetchpriority="high"></figure><div class="lead-txt"><span class="why">%s</span>'
             '<h1>%s</h1><p class="dek">%s</p><p class="meta">%s</p></div></a>'
@@ -245,7 +262,8 @@ def feature_html():
     for f in fs:
         if f.get("until") and f["until"] < today:
             continue
-        slug = f["href"].rsplit("/", 1)[-1][:-5]
+        he = f.get("he") or {}      # a Hebrew piece of its own for the slot: slug, kicker
+        slug = he.get("slug") or f["href"].rsplit("/", 1)[-1][:-5]
         p = os.path.join(ART, slug + ".html")
         if not os.path.isfile(p):
             continue
@@ -258,6 +276,8 @@ def feature_html():
         img = ('<figure><img src="../%s" alt="" %s></figure>'
                % (esc(f["img"]), 'loading="eager" fetchpriority="high"' if first else 'loading="lazy"')) if f.get("img") else ""
         by = "הרב ברוך מרקר" if "Merkur" in (f.get("meta") or "") else ""
+        if he.get("kicker"):
+            when, by = he["kicker"], when
         u = ' data-until="%s"' % until if until else ""
         cells[first].append('<a class="feature%s" href="articles/%s.html"%s>%s<div class="feat-txt">'
                             '<span class="why">%s</span><h2>%s</h2><p class="dek">%s</p><p class="meta">%s</p></div></a>'
@@ -435,6 +455,8 @@ RTL = """<style>
     .firsts .feature figure{order:0}}
   .wk.has-first .top .kick{margin-top:1.2rem}
   .wk.has-first .lead{grid-template-columns:.8fr 1.2fr}
+  .lead.type,.wk.has-first .lead.type{grid-template-columns:1fr}
+  .lead.type .dek{max-width:none}
   .lead{align-items:start}      /* the headline at the top beside a tall photograph, not floated mid-way down */
   .subcall{border-left:1px solid var(--rule);border-right:4px solid var(--royal)}
   .subcall .sc-k{font-family:'Frank Ruhl Libre',serif;letter-spacing:0;text-transform:none;font-size:.9rem;font-weight:700}
@@ -468,7 +490,7 @@ def main():
     arts = read_all()
     lead, cards, why = choose(arts, wk, tags)
     if not lead:
-        raise SystemExit("no photographed piece for this week's tags %s" % tags)
+        raise SystemExit("no piece at all for this week's tags %s" % tags)
     from pyluach import dates
     hd = dates.HebrewDate.from_pydate(datetime.date.fromisoformat(wk["w"])).hebrew_date_string()
     labs = []

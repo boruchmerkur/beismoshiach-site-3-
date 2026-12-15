@@ -1285,6 +1285,24 @@ MEMORIAL = {
 # 13 December 2026, its "until" of 12 December (2 Teves, last day of Chanukah)
 # past.
 FEATURE = [
+    # 15 December 2026, 5 Teves 5787, his word ("slip in 5 teves as the
+    # feature"). From #1050: chassidim who were in 770 tell of the s'farim case
+    # and the day of the ruling. The dek is the article's own, verbatim; the
+    # picture is the article's own, its white scan edge cropped. "he" names the
+    # Hebrew page's piece for the same slot (tools/build_he_landing.py).
+    # Stands through the 16th, so it is up until the day is out everywhere.
+    {
+        "href": "articles/the-heavenly-court-decides-didan-natzach.html",
+        "kicker": "Hei Teves",
+        "title": "The Heavenly Court Decides – Didan Natzach!",
+        "dek": "Beis Moshiach spoke with Chassidim who were in 770 when the "
+               "s’farim episode ended in victory for the Rebbe and the Chassidim.",
+        "img": "storage/featured/didan-natzach-770.jpg",
+        "meta": "Beis Moshiach #1050 · Chabad History",
+        "until": "2026-12-16",
+        "first": True,
+        "he": {"slug": "735907497121", "kicker": "ה׳ טבת"},
+    },
     # 11 December 2026, his word ("do 1 and 2"): his truth-or-rumor piece on the
     # Rebbe and Netanyahu. Its one home is thetreeoflifebooks.com, so this is a
     # link out, not a copy (one piece, one home).
