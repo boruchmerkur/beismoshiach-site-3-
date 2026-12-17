@@ -1285,6 +1285,30 @@ MEMORIAL = {
 # 13 December 2026, its "until" of 12 December (2 Teves, last day of Chanukah)
 # past.
 FEATURE = [
+    # Asara B'Teves 5787, Sunday 20 December 2026 (his ask, 15 December). The
+    # Rebbe's address of Asara B'Teves and Shabbos Vayechi 5752, from #948, his
+    # own translation. The words in quotation marks are the article's, letter
+    # for letter. The picture is the site's own stone wall (storage/art/av.jpg).
+    # "from" keeps it off the page until its erev, on the visitor's own date, so
+    # it can go out before Shabbos; it leaves when the fast day is over.
+    {
+        "href": "articles/iron-in-yerushalayim-1.html",
+        "kicker": "Asara B’Teves",
+        "title": "Iron in Yerushalayim",
+        "dek": "From the Rebbe’s address of Asara B’Teves and Shabbos Vayechi "
+               "5752: the iron of the siege of Yerushalayim “will be replaced by "
+               "the ultimate expression of ‘barzel,’ in the holy sense, with the "
+               "construction of the Third Beis HaMikdash.”",
+        "img": "storage/art/av.jpg",
+        "meta": "Beis Moshiach #948 · D’var Malchus",
+        "from": "2026-12-19",
+        "until": "2026-12-20",
+        "first": True,
+        "he": {"slug": "588673492229", "kicker": "עשרה בטבת",
+               # the page's headline was clipped at import; this is the diary's
+               # own heading, which the builder checks against the page
+               "title": "יום ראשון, עשרה בטבת - ייהפך לששון ולשמחה"},
+    },
     # 15 December 2026, 5 Teves 5787, his word ("slip in 5 teves as the
     # feature"). From #1050: chassidim who were in 770 tell of the s'farim case
     # and the day of the ruling. The dek is the article's own, verbatim; the
@@ -1926,6 +1950,29 @@ def _feature_open(f):
         return ""
     return '    <p class="feat-open">%s</p>\n' % esc(a["x"])
 
+# Shows each dated feature between its "from" and "until" on the visitor's own
+# date, and sets the row and the page to match what is showing. Both landings.
+FIRSTS_JS = (
+    "  <script>(function(){var t=new Date(),d=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)"
+    "+'-'+('0'+t.getDate()).slice(-2);var on=function(e){return e.style.display!=='none';};"
+    "document.querySelectorAll('.firsts .feature').forEach(function(e){"
+    "var u=e.getAttribute('data-until'),f=e.getAttribute('data-from');"
+    "e.style.display=((u&&d>u)||(f&&d<f))?'none':'';});"
+    "document.querySelectorAll('.firsts').forEach(function(w){"
+    "var n=[].filter.call(w.querySelectorAll('.feature'),on).length;w.classList.toggle('one',n<2);"
+    "w.style.display=n?'':'none';});var m=document.querySelector('main.wk');if(m)m.classList.toggle("
+    "'has-first',[].some.call(document.querySelectorAll('.feature.first'),on));})();</script>\n")
+
+
+def dated(f):
+    """A feature's date attributes; one whose "from" is still ahead starts hidden."""
+    a = (' data-from="%s"' % esc(f["from"])) if f.get("from") else ""
+    a += (' data-until="%s"' % esc(f["until"])) if f.get("until") else ""
+    if f.get("from") and f["from"] > datetime.date.today().isoformat():
+        a += ' style="display:none"'
+    return a
+
+
 def _firsts_html(items, first=True):
     """His pieces at the head of the page, side by side, each picture beside
     its words, with the piece's kicker over its own heading (30 November 2026:
@@ -1938,7 +1985,7 @@ def _firsts_html(items, first=True):
         return ""
     cells = []
     for f in items:
-        un = (' data-until="%s"' % esc(f["until"])) if f.get("until") else ""
+        un = dated(f)
         off = "://" in f["href"]
         fig = ('<figure><img src="%s" alt="" loading="eager" fetchpriority="high"></figure>' % esc(f["img"])
                if f.get("img") else "")
@@ -1953,14 +2000,7 @@ def _firsts_html(items, first=True):
     # none hides the pair; the lead steps down only while a "first" one shows.
     return ('  <div class="firsts%s reveal%s">%s</div>\n' % ("" if first else " below", "" if len(cells) > 1 else " one",
                                                            "".join(cells))
-            + "  <script>(function(){var t=new Date(),d=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)"
-            "+'-'+('0'+t.getDate()).slice(-2);document.querySelectorAll('[data-until]').forEach(function(e){"
-            "if(d>e.getAttribute('data-until'))e.style.display='none';});"
-            "document.querySelectorAll('.firsts').forEach(function(w){var n=[].filter.call(w.querySelectorAll("
-            "'.feature'),function(e){return e.style.display!=='none';}).length;if(n<2)w.classList.add('one');"
-            "if(!n)w.style.display='none';});var m=document.querySelector('main.wk');if(m&&![].some.call("
-            "document.querySelectorAll('.feature.first'),function(e){return e.style.display!=='none';}))"
-            "m.classList.remove('has-first');})();</script>\n")
+            + FIRSTS_JS)
 
 def _one_feature(f):
     off = "://" in f["href"]

@@ -269,16 +269,18 @@ def feature_html():
             continue
         s = io.open(p, encoding="utf-8", newline="").read()
         t = text(re.search(r'<h1 class="he-title">(.*?)</h1>', s, re.S).group(1))
+        if he.get("title"):         # a headline clipped at import: the article's own heading
+            assert he["title"] in text(s), "not in the article: " + he["title"]
+            t = he["title"]
         pull = text((re.search(r'<p class="entry-pull">(.*?)</p>', s, re.S) or [None, ""])[1])
         when = text((re.search(r'<div class="entry-eyebrow">(.*?)</div>', s, re.S) or [None, ""])[1])
-        until = f.get("until") or ""
         first = bool(f.get("first"))
         img = ('<figure><img src="../%s" alt="" %s></figure>'
                % (esc(f["img"]), 'loading="eager" fetchpriority="high"' if first else 'loading="lazy"')) if f.get("img") else ""
         by = "הרב ברוך מרקר" if "Merkur" in (f.get("meta") or "") else ""
         if he.get("kicker"):
             when, by = he["kicker"], when
-        u = ' data-until="%s"' % until if until else ""
+        u = B.dated(f)
         cells[first].append('<a class="feature%s" href="articles/%s.html"%s>%s<div class="feat-txt">'
                             '<span class="why">%s</span><h2>%s</h2><p class="dek">%s</p><p class="meta">%s</p></div></a>'
                             % (" first" if first else "", esc(slug), u, img, esc(when), esc(t), esc(pull), esc(by)))
@@ -290,14 +292,7 @@ def feature_html():
         if not c:
             return ""
         return '  <div class="firsts%s%s">%s</div>\n' % (" below" if below else "", "" if len(c) > 1 else " one", "".join(c))
-    js = ("  <script>(function(){var t=new Date(),d=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+"
-          "('0'+t.getDate()).slice(-2);document.querySelectorAll('[data-until]').forEach(function(e){if(d>e."
-          "getAttribute('data-until'))e.style.display='none';});document.querySelectorAll('.firsts').forEach("
-          "function(w){var n=[].filter.call(w.querySelectorAll('.feature'),function(e){return e.style.display!=='none';})"
-          ".length;if(n<2)w.classList.add('one');if(!n)w.style.display='none';});var m=document.querySelector('main.wk');"
-          "if(m&&![].some.call(document.querySelectorAll('.feature.first'),function(e){return e.style.display!=='none';}))"
-          "m.classList.remove('has-first');})();</script>\n")
-    return (pair(cells[True], False), pair(cells[False], True) + js,
+    return (pair(cells[True], False), pair(cells[False], True) + B.FIRSTS_JS,
             " has-first" if cells[True] else "", shown)
 
 
