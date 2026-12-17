@@ -822,7 +822,7 @@ def esc(s):
 # is cross-origin, and the public CORS proxies that moshiach101 itself leans on
 # were all failing on 9 October. A build-time fetch cannot fail for a reader,
 # and if the feed is down when we build, the cache from last time still shows.
-NOW_FEED  = "https://www.moshiach101.info/feeds/posts/default?alt=json&max-results=4"
+NOW_FEED  = "https://www.moshiach101.info/feeds/posts/default?alt=json&max-results=10"   # ten, so that some are left when a festival's pieces come down
 NOW_CACHE = os.path.join(ROOT, "assets", "moshiach101.json")
 NOW_HOME  = "https://www.moshiach101.info/"
 
@@ -882,6 +882,56 @@ def _now_same(a, b):
         return False
     return len(wa & wb) / float(min(len(wa), len(wb))) >= 0.6
 
+# A FINISHED FESTIVAL COMES DOWN (his word, 15 December 2026, "we cant have any
+# chanuka on the landing", and for every landing on the 17th). A piece that names
+# a festival which has ended leaves this band; it stays where it was published.
+sys.path.insert(0, os.path.join(os.path.expanduser("~"), ".claude", "tools"))
+try:
+    from season_over import over as season_over, AFTER as _FESTIVALS
+except Exception as e:                 # never fail a front page over this
+    print("season_over not loaded (%s)" % e)
+    _FESTIVALS = []
+    def season_over(text, today=None):
+        return False
+
+def _festivals_in(body):
+    """The festivals a post names anywhere, by the word it uses. The band shows
+    one trimmed sentence; "At the Door, on the Outside" is a Chanukah piece whose
+    first 190 characters never say so."""
+    txt = re.sub(r"<[^>]+>", " ", html.unescape(body or ""))
+    hits = [re.findall(rx, txt, re.I) for rx, _ in _FESTIVALS]
+    return " ".join(h[0] for h in hits if len(h) >= 3)      # three times: about it, not in passing
+
+NOW_DAYS = 14      # a band called "New writing" does not lead on anything older
+TT_HOME  = "https://torah.today"
+
+def tt_current(timeout=20):
+    """torah.today's own article for this week, when nothing newer is left to
+    lead the band. Read live, like the Hebrew page does. Never raises."""
+    import urllib.request
+    today = datetime.date.today()
+    try:
+        req = urllib.request.Request(TT_HOME + "/pieces/articles/index.json",
+                                     headers={"User-Agent": "beismoshiach.org build", "Referer": TT_HOME + "/"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            arts = json.loads(r.read().decode("utf-8", "replace")).get("articles") or []
+    except Exception as e:
+        print("torah.today: articles not read (%s)" % e)
+        return None
+    for a in sorted(arts, key=lambda a: a.get("date") or "", reverse=True):
+        try:
+            age = (today - datetime.date.fromisoformat(a["date"])).days
+        except Exception:
+            continue
+        if not 0 <= age <= 7 or a.get("href") or season_over(a["title"] + " " + (a.get("dek") or "")):
+            continue
+        if (a.get("kicker") or "").startswith("Tree of Life"):
+            continue                   # the newsletter comes in by its own door
+        print("torah.today: %s (%s) leads the band" % (a["title"], a["date"]))
+        return {"t": a["title"].upper(), "h": TT_HOME + "/article/?a=" + a["id"], "d": a["date"],
+                "img": (TT_HOME + a["img"]) if a.get("img") else "", "x": _now_trim(a.get("dek") or ""), "src": "torah.today"}
+    return None
+
 def tol_newest(posts, timeout=20):
     """The newest issue as a band entry, or None when the blog already has it,
     when the newsletter cannot be read, or when the issue has no title yet.
@@ -897,6 +947,8 @@ def tol_newest(posts, timeout=20):
         it = max(issues, key=lambda i: i["number"])
         title = (it.get("subtitle") or "").strip()
         if not title or "CONFIRM" in title.upper():
+            return None
+        if season_over(" ".join(str(it.get(k) or "") for k in ("holiday", "subtitle", "deck", "summary"))):
             return None
         newest = max([p.get("d") or "" for p in posts] or [""])
         if newest >= it["date"] or any(_now_same(title, p.get("t")) for p in posts):
@@ -923,7 +975,16 @@ def fetch_now(timeout=20):
     # build and the stand-in leaves by itself when the post arrives.
     posts = _fetch_posts(timeout)
     lead = tol_newest(posts, timeout) if posts else None
-    return ([lead] + posts) if lead else posts
+    posts = ([lead] if lead else []) + [p for p in posts if not season_over(" ".join([p["t"], p["x"], p.get("f") or ""]))]
+    def age(p):
+        try:
+            return (datetime.date.today() - datetime.date.fromisoformat(p["d"])).days
+        except Exception:
+            return 999
+    if not posts or age(posts[0]) > NOW_DAYS:
+        tt = tt_current(timeout)
+        posts = [tt] + posts if tt else []      # nothing current: the band comes down
+    return posts
 
 def _fetch_posts(timeout=20):
     """Return the newest posts, and keep a copy. Never raises: a front page
@@ -946,6 +1007,7 @@ def _fetch_posts(timeout=20):
                 "d": (e.get("published") or {}).get("$t", "")[:10],
                 "img": _now_art(e),
                 "x": _now_trim(_now_open(e)),
+                "f": _festivals_in((e.get("content") or {}).get("$t", "")),
             })
         posts = [p for p in posts if p["t"] and p["h"]]
         if posts:
@@ -1645,6 +1707,8 @@ SUBMIT_PLAIN = {"kick": "Readers", "text": "Have a story or an article for Beis 
 def submit_html(call=None, plain=None, href="/submit.html"):
     """The strip; tools/build_he_landing.py calls it with the Hebrew words."""
     SUBMIT_CALL_, SUBMIT_PLAIN_ = (call, plain) if plain else (SUBMIT_CALL, SUBMIT_PLAIN)
+    if SUBMIT_CALL_ and SUBMIT_CALL_["until"] < datetime.date.today().isoformat():
+        SUBMIT_CALL_ = None        # past: not in the page at all, not only hidden
 
     def one(c, until=None, after=None):
         attr = (' data-until="%s"' % until if until else "") + (' data-after="%s"' % after if after else "")

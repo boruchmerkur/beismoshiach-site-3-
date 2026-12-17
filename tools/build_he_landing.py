@@ -48,6 +48,7 @@ Q = "[\"״”'׳’]?"          # gershayim / geresh in any of their typings
 OCC = {   # tag: (label, pattern)
     "yud-tes-kislev": ("י״ט כסלו", "י" + Q + "ט" + Q + r"\s*(?:ב)?כסלו"),
     "chanukah": ("חנוכה", "חנוכה|חנוכת הבית|נרות חנוכה"),
+    "asara-bteves": ("עשרה בטבת", "עשרה בטבת"),
     "yud-shvat": ("יו״ד שבט", "(?:יו" + Q + "ד|י" + Q + r")\s*(?:ב)?שבט"),
     "chof-beis-shvat": ("כ״ב שבט", "כ" + Q + "ב" + Q + r"\s*(?:ב)?שבט"),
     "tu-b-shvat": ("ט״ו בשבט", "ט" + Q + "ו" + Q + r"\s*בשבט"),
@@ -166,7 +167,38 @@ def headline_ok(a):
     return len(a["t"]) <= 80
 
 
-def choose(arts, wk, tags):
+# A festival's own words, by the week's tag for it. A piece that opens on one
+# does not stand for an ordinary parsha: on 17 December 2026, after Chanukah, the
+# lead for Vayigash opened "after the days of Chanukah" and a card opened "in these
+# days before Purim" (his word that week: no Chanukah on any landing).
+MOED = {"chanukah": "חנוכה", "purim": "(?<![א-ת])[בלהומש]{0,2}פורים", "pesach": "חג הפסח|שביעי של פסח|ליל הסדר",
+        "shavuos": "חג השבועות|מתן תורה", "sukkos": "סוכות|שמחת תורה|הושענא רבה"}
+
+
+# An editorial written for a year when 10 Teves fell on Erev Shabbos, and says so.
+NOT_THIS_YEAR = {"291340585465"}
+
+
+def other_moed(a, tags):
+    shown = a["t"] + " " + a["open"][:420]
+    return any(re.search(rx, shown) for t, rx in MOED.items() if t not in tags)
+
+
+def soon(today=None):
+    """Days of the calendar the week's tags do not carry, from a week before."""
+    from pyluach import dates
+    g = dates.GregorianDate.from_pydate(today or datetime.date.today())
+    days = [(g + n).to_heb() for n in range(8)]
+    return ["asara-bteves"] if any((d.month, d.day) == (10, 10) for d in days) else []
+
+
+def choose(arts, wk, tags, skip=(), near=()):
+    """near: days still ahead (soon()). They fill cards beside the parsha's and
+    never lead, and only with a piece that says the day at its opening."""
+    # The week's D'var Malchus stays whatever it opens on; only its opening is left off.
+    arts = [dict(a, open="") if a["dept"] == "דבר מלכות" and other_moed(a, tags) and not other_moed(dict(a, open=""), tags) else a
+            for a in arts if a["slug"] not in skip]
+    arts = [a for a in arts if not other_moed(a, tags)] or arts
     seed = wk.get("w", "")
 
     def jitter(a):  # the same week picks the same pieces; another year, others
@@ -181,6 +213,13 @@ def choose(arts, wk, tags):
         pool.sort(key=lambda a: (not rx.search(a["t"]), not a["img"], not headline_ok(a), jitter(a)))
         if pool:
             pools.append((lab, pool))
+    ahead = []
+    for t in near:
+        lab, rx = matcher(t, wk)
+        pool = [a for a in arts if rx and rx.search(a["t"] + " " + a["open"][:200])]
+        pool.sort(key=lambda a: (not rx.search(a["t"]), not a["img"], not headline_ok(a), jitter(a)))
+        if pool:
+            ahead.append((lab, pool))
     used, lead, why = set(), None, {}
     for lab, pool in pools:                        # the lead: the first tag's best photographed piece
         lead = next((a for a in pool if a["img"] and headline_ok(a)), None)
@@ -201,6 +240,7 @@ def choose(arts, wk, tags):
     if lead:    # the same piece imported twice ("361838808734", "361838808734-2965")
         base = lead["slug"].split("-")[0]
         used.update(a["slug"] for a in arts if base.isdigit() and a["slug"].split("-")[0] == base)
+    pools += ahead
     cards, i = [], 0
     while len(cards) < 6 and any(pools):
         lab, pool = pools[i % len(pools)]
@@ -210,6 +250,8 @@ def choose(arts, wk, tags):
         i += 1
         if i > 6 * len(pools) + 50:
             break
+    if len(cards) > 3:                  # whole rows of three: no card alone beside an empty space
+        cards = cards[:len(cards) // 3 * 3]
     return lead, cards, why
 
 
@@ -229,8 +271,9 @@ def meta(a):
 def lead_html(a, why):
     if not a["img"]:
         return ('<a class="lead type" href="articles/%s.html"><div class="lead-txt"><span class="why">%s</span>'
-                '<h1>%s</h1><p class="dek">%s</p><p class="meta">%s</p></div></a>'
-                % (esc(a["slug"]), esc(why), esc(a["t"]), esc(cut(a["open"], 420)), meta(a)))
+                '<h1>%s</h1>%s<p class="meta">%s</p></div></a>'
+                % (esc(a["slug"]), esc(why), esc(a["t"]),
+                   '<p class="dek">%s</p>' % esc(cut(a["open"], 420)) if a["open"] else "", meta(a)))
     return ('<a class="lead" href="articles/%s.html"><figure class="lead-shot"><img src="%s" alt="" '
             'loading="eager" fetchpriority="high"></figure><div class="lead-txt"><span class="why">%s</span>'
             '<h1>%s</h1><p class="dek">%s</p><p class="meta">%s</p></div></a>'
@@ -327,6 +370,8 @@ def new_writing(skip=()):
         for x in man.get("issues", []):
             if not (x.get("pdfHe") and x.get("subtitleHe")):
                 continue
+            if B.season_over(" ".join(str(x.get(k) or "") for k in ("holiday", "parshaHe", "subtitleHe", "deckHe"))):
+                continue               # its festival is over (his word, 17 December 2026)
             img = TOL + re.sub(r"-he\.pdf$", ".jpg", x["pdfHe"])
             try:
                 _get(img).close()
@@ -344,7 +389,7 @@ def new_writing(skip=()):
         arts = json.load(_get(TT + "/pieces/articles/index.json")).get("articles", [])
         today = datetime.date.today().isoformat()
         for a in arts:
-            if not a.get("titleHe") or a.get("date", "") > today:
+            if not a.get("titleHe") or a.get("date", "") > today or B.season_over(a["titleHe"] + " " + (a.get("dekHe") or "")):
                 continue
             slug = re.sub(r"^\d{4}-\d\d-\d\d-", "", a["id"])
             if slug in skip:
@@ -356,7 +401,9 @@ def new_writing(skip=()):
     except Exception as e:
         print("new writing: torah.today pieces not read (%s)" % e)
     items.sort(key=lambda i: i["d"], reverse=True)
-    if not items:
+    old = (datetime.date.today() - datetime.timedelta(days=B.NOW_DAYS)).isoformat()
+    if not items or items[0]["d"] < old:
+        print("new writing: nothing current in Hebrew, the band is off until the next issue")
         return ""
     lead = next((i for i in items if i["img"]), items[0])
     rest = [i for i in items if i is not lead][:3]
@@ -482,19 +529,20 @@ def main():
     # leads the Hebrew page too.
     if B.lead_pin_active(data) and B.LEAD_PIN["tag"] in tags:
         tags = [B.LEAD_PIN["tag"]] + [t for t in tags if t != B.LEAD_PIN["tag"]]
+    near = [t for t in soon() if t not in tags]
     arts = read_all()
-    lead, cards, why = choose(arts, wk, tags)
+    first, below, hasfirst, shown = feature_html()
+    lead, cards, why = choose(arts, wk, tags, skip=shown | NOT_THIS_YEAR, near=near)
     if not lead:
         raise SystemExit("no piece at all for this week's tags %s" % tags)
     from pyluach import dates
     hd = dates.HebrewDate.from_pydate(datetime.date.fromisoformat(wk["w"])).hebrew_date_string()
     labs = []
-    for t in tags:
+    for t in tags + near:
         lab, _ = matcher(t, wk)
         if lab and lab not in labs:
             labs.append(lab)
     kicker = "השבוע · " + " · ".join(labs) + " · שבת קודש " + hd
-    first, below, hasfirst, shown = feature_html()
     now = new_writing(skip=shown)
     chips, ndepts = depts()
     n = len(arts)
