@@ -923,7 +923,7 @@ def tt_current(timeout=20):
             age = (today - datetime.date.fromisoformat(a["date"])).days
         except Exception:
             continue
-        if not 0 <= age <= 7 or a.get("href") or season_over(a["title"] + " " + (a.get("dek") or "")):
+        if not 0 <= age <= 7 or a.get("href") or a.get("low") or season_over(a["title"] + " " + (a.get("dek") or "")):
             continue
         if (a.get("kicker") or "").startswith("Tree of Life"):
             continue                   # the newsletter comes in by its own door
