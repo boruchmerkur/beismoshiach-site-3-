@@ -306,6 +306,14 @@ def feature_html():
         if f.get("until") and f["until"] < today:
             continue
         he = f.get("he") or {}      # a Hebrew piece of its own for the slot: slug, kicker
+        if f.get("vort"):           # the quotation itself, in the words of the print; no article page
+            cells[bool(f.get("first"))].append(
+                '<a class="feature first vort" href="%s" target="_blank" rel="noopener"%s>'
+                '<figure><img src="../%s" alt="" loading="eager" fetchpriority="high"></figure><div class="feat-txt">'
+                '<span class="why">%s</span><h2>%s</h2><p class="dek">%s</p><p class="meta">%s</p></div></a>'
+                % (esc(f["href"]), B.dated(f), esc(f["img"]), esc(he["kicker"]), esc(he["title"]),
+                   esc(he["dek"]), esc(he["meta"])))
+            continue
         slug = he.get("slug") or f["href"].rsplit("/", 1)[-1][:-5]
         p = os.path.join(ART, slug + ".html")
         if not os.path.isfile(p):
@@ -491,6 +499,10 @@ RTL = """<style>
   .firsts .feature .why{margin-bottom:.4rem}
   .firsts.one{grid-template-columns:1fr}
   .firsts.below{margin:0 0 .4rem;padding-top:1.2rem}
+  .firsts:not(.one):has(.vort){grid-template-columns:1.45fr 1fr}
+  .firsts .feature.vort .dek{display:block;-webkit-line-clamp:none;line-clamp:none;overflow:visible;
+        color:var(--ink);font-size:1.16rem;line-height:1.6}
+  @media(max-width:900px){.firsts:not(.one):has(.vort){grid-template-columns:1fr}}
   .firsts.one .feature{grid-template-columns:minmax(9rem,13rem) minmax(0,40rem)}
   @media(max-width:900px){.firsts{grid-template-columns:1fr}}
   @media(max-width:560px){.firsts .feature{grid-template-columns:6.5rem minmax(0,1fr)}

@@ -1347,6 +1347,33 @@ MEMORIAL = {
 # 13 December 2026, its "until" of 12 December (2 Teves, last day of Chanukah)
 # past.
 FEATURE = [
+    # 20 December 2026, 10 Teves, his word ("lead with a short vort from ... pg 230
+    # of dm 5752 fn 36 ... at the top of the landing for today"). A vort is the
+    # quotation itself: its words run in full and the link opens that page of the
+    # sicha on torah.today. The Hebrew is note 36 letter for letter from the
+    # print (Sefer HaSichos 5752 vol. 1, p. 230); the OCR drops a bracket, so
+    # don't re-take it from there. The English is ours.
+    {
+        "vort": True,
+        "href": "https://torah.today/mikraos/?coll=sichos&v=2&p=234",
+        "kicker": "Asara B’Teves · A short vort",
+        "title": "The Tenth of Teves: The Conception of Moshiach",
+        "dek": "“The time of conception is (at the very least) seven months before "
+               "the birth. Accordingly, it may be said that the time of Moshiach’s "
+               "conception is on the Tenth of Teves, seven months before Tisha B’Av "
+               "(the day of Moshiach’s birth).”",
+        "img": "storage/art/geula.jpg",
+        "meta": "The Rebbe, Asara B’Teves 5752 · Sefer HaSichos, p. 230, note 36",
+        "from": "2026-12-20",
+        "until": "2026-12-20",
+        "first": True,
+        "he": {"kicker": "עשרה בטבת · ווארט",
+               "title": "זמן העיבור דמשיח – בעשרה בטבת",
+               "dek": "„ולהעיר, שזמן העיבור הוא (לכל הפחות) ז׳ חדשים לפני הלידה, "
+                      "ועפ״ז י״ל שזמן העיבור דמשיח הוא בעשרה בטבת, ז׳ חדשים לפני "
+                      "תשעה באב (יום לידת משיח).”",
+               "meta": "משיחות עשרה בטבת וש״פ ויחי ה׳תשנ״ב · ספר השיחות, ע׳ 230, הערה 36"},
+    },
     # Asara B'Teves 5787, Sunday 20 December 2026 (his ask, 15 December). The
     # Rebbe's address of Asara B'Teves and Shabbos Vayechi 5752, from #948, his
     # own translation. The words in quotation marks are the article's, letter
@@ -2055,9 +2082,9 @@ def _firsts_html(items, first=True):
                if f.get("img") else "")
         if not first:
             fig = fig.replace(' loading="eager" fetchpriority="high"', ' loading="lazy"')
-        cells.append('<a class="feature%s%s" href="%s"%s%s>%s<div class="feat-txt"><span class="why">%s</span>'
+        cells.append('<a class="feature%s%s%s" href="%s"%s%s>%s<div class="feat-txt"><span class="why">%s</span>'
                      '<h2>%s</h2><p class="dek">%s</p><p class="meta">%s</p></div></a>'
-                     % (" first" if first else "", "" if f.get("img") else " type", esc(f["href"]),
+                     % (" first" if first else "", "" if f.get("img") else " type", " vort" if f.get("vort") else "", esc(f["href"]),
                         ' target="_blank" rel="noopener"' if off else "", un, fig,
                         esc(f.get("kicker", "Featured")), esc(f["title"]), esc(f.get("dek", "")), esc(f.get("meta", ""))))
     # Each pair counts its own visible pieces: one left takes the full width,
@@ -2610,6 +2637,12 @@ LANDING = r"""<!DOCTYPE html><html lang="en"><head>
   .firsts .feature .why{margin-bottom:.45rem}
   .firsts.one{grid-template-columns:1fr}
   .firsts.one .feature{grid-template-columns:minmax(9rem,13rem) minmax(0,40rem)}
+  /* A vort is the quotation itself: never clamped, in the reading face, and
+     the wider half of the row. */
+  .firsts:not(.one):has(.vort){grid-template-columns:1.45fr 1fr}
+  .firsts .feature.vort .dek{display:block;-webkit-line-clamp:none;line-clamp:none;overflow:visible;
+        color:var(--ink);font-size:1.12rem;line-height:1.55}
+  @media(max-width:900px){.firsts:not(.one):has(.vort){grid-template-columns:1fr}}
   @media(max-width:900px){.firsts{grid-template-columns:1fr}}
   @media(max-width:560px){.firsts .feature{grid-template-columns:6.5rem minmax(0,1fr)}}
   .wk.has-first .top .kick{margin-top:1.4rem}
