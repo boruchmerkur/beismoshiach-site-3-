@@ -157,7 +157,7 @@ def page(issue, s):
 def search_fill(written_dates):
     p = os.path.join(ROOT, "he", "search.html")
     s = io.open(p, encoding="utf-8", newline="").read()
-    m = re.search(r'DATA=JSON\.parse\(pako\.inflate\(atob\("([A-Za-z0-9+/=]+)"\)', s)
+    m = re.search(r'DATA=JSON\.parse\(pako\.inflate\(Uint8Array\.from\(atob\("([A-Za-z0-9+/=]+)"\)', s)
     db = json.loads(gzip.decompress(base64.b64decode(m.group(1))).decode("utf-8"))
     have = {r.get("u") for r in db}
     added = []
