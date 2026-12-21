@@ -1346,7 +1346,12 @@ MEMORIAL = {
 # The moon entry ("When the Moon Draws Near the Sun") came down at the run of
 # 13 December 2026, its "until" of 12 December (2 Teves, last day of Chanukah)
 # past.
-FEATURE = [
+# The four Teves entries (the Netanyahu piece, until 19 December; Hei Teves,
+# until 16 December; the two for Asara B'Teves, until 20 December) came down
+# at the run of 21 December 2026 (11 Teves, page for Shabbos Vayechi), every
+# "until" past; kept as _FEATURE_TEVES_5787 below for the shape of an entry.
+FEATURE = None
+_FEATURE_TEVES_5787 = [
     # 20 December 2026, 10 Teves, his word ("lead with a short vort from ... pg 230
     # of dm 5752 fn 36 ... at the top of the landing for today"). A vort is the
     # quotation itself: its words run in full and the link opens that page of the
