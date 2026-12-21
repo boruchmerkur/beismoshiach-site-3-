@@ -33,9 +33,11 @@ NEW = {
     "many-waters":          (["9-kislev", "10-kislev", "mitteler-rebbe"], None),
     "the-peaceful-warrior": (["19-kislev", "mitteler-rebbe", "moshiach-geula"], "yud-tes-kislev"),
     "when-the-moon-draws-near": (["19-kislev", "chanuka", "moshiach-geula"], "yud-tes-kislev"),
+    "the-tenth-of-teves-the-conception-of-moshiach": (["10-teives", "vayechi", "moshiach-geula"], "vayechi"),
 }
 
-AUTHOR_PAGES = {"Rabbi Boruch Merkur": "authors/rabbi-boruch-merkur.html"}
+AUTHOR_PAGES = {"Rabbi Boruch Merkur": "authors/rabbi-boruch-merkur.html",
+                "The Rebbe": "authors/the-rebbe.html"}
 
 CHECK = "--check" in sys.argv
 
@@ -71,6 +73,7 @@ def read_article(slug):
     pull = text((re.search(r'<p class="entry-pull">(.*?)</p>', a, re.S) or [None, ""])[1])
     body = text(re.search(r'<div class="entry-body">(.*?)</article>', a, re.S).group(1))
     return {"slug": slug, "t": title, "a": au, "d": iso, "when": "%s %d, %s" % (m.group(1), int(m.group(2)), m.group(3)),
+            "dept": (re.search(r'class="dept" href="(category/[^"]+)"', eb) or [None, None])[1],
             "p": pull, "b": (pull + " " + body).strip()}
 
 
@@ -147,6 +150,9 @@ def main():
         if ap:
             print("%s · author page: %s" % (a["slug"], into_list(ap, a, "../articles/",
                   r'<p class="intro">(\d+) articles by', None)))
+        if a["dept"]:           # the department named on the article's own line
+            print("%s · %s: %s" % (a["slug"], a["dept"], into_list("articles/" + a["dept"], a, "../",
+                  r'<p class="intro">(\d+) articles in', None)))
         for t in tags:
             tp = "articles/tag/%s.html" % t
             if not os.path.isfile(os.path.join(ROOT, tp)):
