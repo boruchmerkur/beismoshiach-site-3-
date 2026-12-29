@@ -171,6 +171,10 @@ def read_article(slug):
     img = re.search(r'<div class="entry-body">.*?<img[^>]+src="([^"]+)"', t, re.S)
     dek, open_ = lede(t)
     src = clean_img(img.group(1)) if img else None
+    # A picture made for this article (tools/article_art.py) beats the archive
+    # scan: storage/art/articles/<slug>.jpg, his ask of 29 December 2026.
+    if os.path.isfile(os.path.join(ROOT, "storage", "art", "articles", slug + ".jpg")):
+        src = "storage/art/articles/%s.jpg" % slug
     wh = dims(os.path.join(ROOT, src.replace("/", os.sep))) if src else None
     # Is the heading a line of the article's own prose? Decided here, where the
     # body is open, rather than guessed at later from the title's shape. A long
@@ -1350,7 +1354,30 @@ MEMORIAL = {
 # until 16 December; the two for Asara B'Teves, until 20 December) came down
 # at the run of 21 December 2026 (11 Teves, page for Shabbos Vayechi), every
 # "until" past; kept as _FEATURE_TEVES_5787 below for the shape of an entry.
-FEATURE = None
+FEATURE = [
+    # 20 Teves 5787, the Rambam's yahrzeit (his ask, 29 December 2026: "we need
+    # something for 20 teves pl leave it up for 2 days at the top of the landing.
+    # find something i wrote in the past"). His own translation of the Rebbe's
+    # address of Shabbos Parshas Truma 5741 on the Rambam's closing law, from
+    # #1153. The words in quotation marks are the article's, letter for letter.
+    # On the page from erev 20 Teves (Tuesday 29 December) through the day
+    # (Wednesday 30 December), on the visitor's own date. No Hebrew page exists
+    # for this sicha, so the Hebrew landing does not carry it.
+    {
+        "href": "articles/moshiach-for-the-child-in-you.html",
+        "kicker": "20 Teves · The Rambam’s yahrzeit",
+        "title": "Moshiach for the Child in You",
+        "dek": "The Rambam closes his code of law with the days of Moshiach, when "
+               "“delicacies [will be] commonly available, like dust.” In his address "
+               "of Shabbos Parshas Truma 5741, the Rebbe explains that the Rambam "
+               "“means to explain the concept of Moshiach even to the likes of children.”",
+        "img": "storage/art/articles/moshiach-for-the-child-in-you.jpg",
+        "meta": "Beis Moshiach #1153 · D’var Malchus · Translated by Rabbi Boruch Merkur",
+        "from": "2026-12-29",
+        "until": "2026-12-30",
+        "first": True,
+    },
+]
 _FEATURE_TEVES_5787 = [
     # 20 December 2026, 10 Teves, his word ("lead with a short vort from ... pg 230
     # of dm 5752 fn 36 ... at the top of the landing for today"). A vort is the
