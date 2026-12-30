@@ -212,6 +212,25 @@ html{scrollbar-gutter:stable;}
   .bm-topbar nav a{white-space:nowrap;padding:6px 0;}   /* a thumb-sized target */
   .bm-topbar .langsw{margin-right:2px;}                 /* clears the scroll edge */
 }
+/* The English header on a phone (30 December 2026, his word: not a scroll,
+   and not wrapped onto two lines; "figure out a better way"). Search and the
+   Hebrew switch go up beside the wordmark; the five sections share the second
+   line evenly, every one in view. CSS alone, since the header is written into
+   each of the 8,000 pages. A browser without :has() keeps the scroll above.
+   The Hebrew header has four short links and already fits. */
+@media (max-width:720px){
+  .bm-inner:has(nav a[href="/collections"]){gap:0;padding-top:0;min-height:0}
+  .bm-inner:has(nav a[href="/collections"]) nav{display:contents}
+  .bm-inner:has(nav a[href="/collections"])::after{content:"";order:2;flex-basis:100%;height:0}
+  .bm-inner:has(nav a[href="/collections"]) .bm-wordmark{order:0;padding:13px 0 9px}
+  .bm-inner:has(nav a[href="/collections"]) nav a{order:3;flex:1 1 auto;text-align:center;
+    padding:9px 0 11px;font-size:10px;letter-spacing:.05em}
+  .bm-inner:has(nav a[href="/collections"]) nav a[href="/topics"]{text-align:left}
+  .bm-inner:has(nav a[href="/collections"]) nav a[href="/archives"]{text-align:right}
+  .bm-inner:has(nav a[href="/collections"]) nav a[href="/search"],
+  .bm-inner:has(nav a[href="/collections"]) nav a.langsw{order:1;flex:0 0 auto;padding:13px 0 9px;margin-right:0}
+  .bm-inner:has(nav a[href="/collections"]) nav a[href="/search"]{margin-left:auto;margin-right:18px}
+}
 
 /* parsha / holiday chip on list rows */
 .artlist .lt + .occ, .artlist .occ{display:inline-block;font-family:var(--mono);font-size:10px;
