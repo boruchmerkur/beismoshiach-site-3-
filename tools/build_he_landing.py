@@ -48,7 +48,10 @@ Q = "[\"״”'׳’]?"          # gershayim / geresh in any of their typings
 OCC = {   # tag: (label, pattern)
     "yud-tes-kislev": ("י״ט כסלו", "י" + Q + "ט" + Q + r"\s*(?:ב)?כסלו"),
     "chanukah": ("חנוכה", "חנוכה|חנוכת הבית|נרות חנוכה"),
-    "asara-bteves": ("עשרה בטבת", "עשרה בטבת"),
+    # the keys are the English calendar's own tags (30 December 2026)
+    "5-teives": ("ה׳ טבת", r"(?<![א-ת])(?:ה[\"״”'׳’]|הי)\s*(?:ב)?טבת"),
+    "10-teives": ("עשרה בטבת", "עשרה בטבת"),
+    "24-teives": ("כ״ד טבת", "כ" + Q + "ד" + Q + r"\s*(?:ב)?טבת"),
     "yud-shvat": ("יו״ד שבט", "(?:יו" + Q + "ד|י" + Q + r")\s*(?:ב)?שבט"),
     "chof-beis-shvat": ("כ״ב שבט", "כ" + Q + "ב" + Q + r"\s*(?:ב)?שבט"),
     "tu-b-shvat": ("ט״ו בשבט", "ט" + Q + "ו" + Q + r"\s*בשבט"),
@@ -189,7 +192,7 @@ def soon(today=None):
     from pyluach import dates
     g = dates.GregorianDate.from_pydate(today or datetime.date.today())
     days = [(g + n).to_heb() for n in range(8)]
-    return ["asara-bteves"] if any((d.month, d.day) == (10, 10) for d in days) else []
+    return ["10-teives"] if any((d.month, d.day) == (10, 10) for d in days) else []
 
 
 def choose(arts, wk, tags, skip=(), near=()):
@@ -542,6 +545,13 @@ def main():
     if B.lead_pin_active(data) and B.LEAD_PIN["tag"] in tags:
         tags = [B.LEAD_PIN["tag"]] + [t for t in tags if t != B.LEAD_PIN["tag"]]
     near = [t for t in soon() if t not in tags]
+    # A single day of the week that is still ahead stands beside the parsha and
+    # does not lead before its erev (24 Teves 5787, on a page built on the 20th).
+    # The festivals in MOED keep their place: choose() reads them from the tags.
+    tomorrow = (datetime.date.today() + datetime.timedelta(days=1)).isoformat()
+    ahead = [t for t in tags if t not in MOED and wk.get("on", {}).get(t, "") > tomorrow]
+    tags = [t for t in tags if t not in ahead]
+    near = ahead + near
     arts = read_all()
     first, below, hasfirst, shown = feature_html()
     lead, cards, why = choose(arts, wk, tags, skip=shown | NOT_THIS_YEAR, near=near)

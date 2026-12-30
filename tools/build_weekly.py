@@ -295,6 +295,12 @@ OCCASIONS = {
     # falls on the day.
     (8, 20): ["20-mar-cheshvan"],
     (9, 19): ["yud-tes-kislev"], (9, 25): ["chanukah"],
+    # The three days of Teves, each with its own tag page. Added at the run of
+    # 30 December 2026: 24 Teves 5787 begins Motzaei Shabbos Shemos and the
+    # table did not know it, and without an entry here a dated piece passes the
+    # season gate as evergreen: "The Tenth of Teves" was standing in the
+    # archive row ten days after the fast.
+    (10, 5): ["5-teives"], (10, 10): ["10-teives"], (10, 24): ["24-teives"],
     (11, 10): ["yud-shvat", "basi-l-gani"], (11, 15): ["tu-b-shvat"],
     (11, 22): ["chof-beis-shvat"],
     (12, 14): ["purim"], (1, 2): ["beis-nissan"], (1, 11): ["yud-alef-nissan"],
@@ -415,6 +421,13 @@ def main():
     # prettify() would make "20 Mar Cheshvan" of the tag slug; the chip reads
     # the way the magazine writes the day.
     LABELS.setdefault("20-mar-cheshvan", "Chof Cheshvan")
+    LABELS["5-teives"] = "Hei Teves"
+    LABELS["10-teives"] = "Asara B’Teves"
+    LABELS["24-teives"] = "24 Teves"
+    # #908 is written for the day ("This Friday is 24 Teives, the Yahrtzait of
+    # the Alter Rebbe") but the archive did not put it on the day's tag page.
+    if "24-teives" in tagmap and "chaf-daled-teives-and-moshiach" not in tagmap["24-teives"]:
+        tagmap["24-teives"].append("chaf-daled-teives-and-moshiach")
     print("shabbos-shuva: %d of %d slugs found" % (len(have_ss), len(SHABBOS_SHUVA)))
 
     # ---- schedule: every Shabbos for the next YEARS years
@@ -2008,7 +2021,24 @@ def _em(s):
 #
 # Came down at the run of 29 November 2026 (page for Shabbos Vayeishev,
 # 25 Kislev); kept below for the shape of an entry.
-REEL = None
+#
+# 30 December 2026, 20 Teves, his ask: "include this embed on beism". JEM's
+# reel for the Rambam's yahrzeit; the title is the reel's own. "until" takes
+# the band out on the visitor's own date after its last day, with the
+# 20 Teves feature above it.
+REEL = {
+    "until": "2026-12-30",
+    "videos": [
+        {"kicker": "20 Teves · The Rambam’s yahrzeit",
+         "title": "Optimism Forged in Hardship",
+         "by": "Jewish Educational Media",
+         "href": "https://www.facebook.com/reel/4568242803413905",
+         "ratio": (9, 16)},
+    ],
+    "more_kicker": "On the Rambam, from the archive",
+    "more": ["the-rebbe-and-the-rambam", "the-rambam-moshiach",
+             "chitas-rambam-and-moshiach", "the-rambam-saved-the-day"],
+}
 _REEL_THANKSGIVING_5787 = {
     "videos": [
         {"kicker": "Thanksgiving",
@@ -2061,8 +2091,13 @@ def reel_html():
             % (esc(REEL.get("more_kicker", "From the archive")), items)) if items else ""
     if more:
         cols.append("minmax(13rem,%sfr)" % (".7" if len(figs) > 1 else "1.1"))
-    return ('  <section class="reel" style="--cols:%s">\n%s%s  </section>\n'
-            % (" ".join(cols), "".join(figs), more))
+    until = REEL.get("until")
+    hide = ("  <script>(function(){var t=new Date(),d=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)"
+            "+'-'+('0'+t.getDate()).slice(-2);var e=document.getElementById('reel');"
+            "if(e&&d>e.getAttribute('data-until'))e.style.display='none';})();</script>\n") if until else ""
+    return ('  <section class="reel" id="reel"%s style="--cols:%s">\n%s%s  </section>\n%s'
+            % (' data-until="%s"' % esc(until) if until else "",
+               " ".join(cols), "".join(figs), more, hide))
 
 def _feature_open(f):
     m = SLUG_HREF.match(f["href"])
