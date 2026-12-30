@@ -131,6 +131,46 @@ def dash_end(t):
     return " ".join(out)
 
 
+def by_position(page, x0, x1, y, body):
+    """Read one printed line off the page by where each letter sits, right to
+    left, instead of trusting the order of the text layer. The layer stores
+    some mixed lines (a spaced dash, a quote mark, a number) with their runs in
+    visual order and others in reading order, with no way to tell which from
+    the text alone; the letters' positions are the print itself. Words are
+    split at spaces and at visible gaps; digits and Latin letters read left to
+    right; brackets are swapped back as above. Not a letter is changed."""
+    chars = []
+    for b in page.get_text("rawdict")["blocks"]:
+        if b["type"]:
+            continue
+        for l in b["lines"]:
+            for s in l["spans"]:
+                if abs(s["size"] - body) >= 0.7:
+                    continue
+                for c in s["chars"]:
+                    cx = (c["bbox"][0] + c["bbox"][2]) / 2
+                    if x0 - 2 <= cx <= x1 + 2 and abs(c["origin"][1] - y) < 2.5:
+                        chars.append((c["bbox"][0], c["bbox"][2], c["c"]))
+    chars.sort(key=lambda c: -c[1])
+    words, cur = [], []
+    for c in chars:
+        if c[2] == " ":
+            if cur:
+                words.append(cur); cur = []
+            continue
+        if cur and cur[-1][0] - c[1] > 2.2:       # a gap with no space stored
+            words.append(cur); cur = []
+        cur.append(c)
+    if cur:
+        words.append(cur)
+    out = []
+    for w in words:
+        s = "".join(c[2] for c in w)
+        s = re.sub(r"[0-9A-Za-z][0-9A-Za-z.,:/%]*[0-9A-Za-z]|[0-9A-Za-z]", lambda m: m.group(0)[::-1], s)
+        out.append(s)
+    return " ".join(out).translate(MIRROR)
+
+
 def extract(pdf, first, last, body=11.0, skip=(), clip=None, pages=None):
     clip = clip or {}
     d = pymupdf.open(pdf)
@@ -156,8 +196,8 @@ def extract(pdf, first, last, body=11.0, skip=(), clip=None, pages=None):
                     flush(); paras.append(("h", re.sub(r"\s+", " ", t).strip())); continue
                 if right - l["x1"] > 4 and cur:      # indented first line
                     flush()
-                s = t.strip()
-                if cur.rstrip().endswith("–"):
+                s = by_position(page, l["x0"], l["x1"], l["y"], body).strip() or t.strip()
+                if cur.rstrip().endswith(("–", "\u05be")):      # maqaf, as en dash or Hebrew maqaf
                     cur = cur.rstrip() + s
                 else:
                     cur = (cur.rstrip() + " " + s) if cur else s

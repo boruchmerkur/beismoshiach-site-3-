@@ -13,8 +13,12 @@ could not put back in order, each one checked against the print and written
 here as a (wrong, right) pair. The body is the PDF's own text layer as the
 extractor gives it; nothing is reworded, spelled or corrected.
 
-The Rebbe's words (D'var Malchus) do not go through here until every line
-the extractor reorders has been read against the print.
+Since 30 December 2026 the extractor reads each line by its letters'
+positions on the page, which puts the mixed lines (dashes, quote marks,
+numbers) in print order by itself; the (wrong, right) pairs it made
+unnecessary were removed. Every line that differs from the raw text layer is
+still read against the page image before a piece goes up, the Rebbe's words
+(D'var Malchus) above all.
 """
 import html, io, json, os, re, sys
 
@@ -27,6 +31,20 @@ CHECK = "--check" in sys.argv
 PDFS = os.path.join(os.path.expanduser("~"), "Downloads", "beismoshiach-raynitz")
 
 ARTICLES = [
+    {
+        # D'var Malchus, pp. 4-5 continued on 8 (between the letter box and the ad).
+        # Every line that differs from the raw text layer (34) read against the
+        # page image on 30 December 2026; title off the spread, source off the pull quote.
+        "slug": "harambam-rabbeinu-hazaken-vetochna-shel-parshas-shemos",
+        "pdf": "1537/1537 ALL LR.pdf", "pages": [4, 5, 8], "clip": {8: (400, 580)},
+        "skip": [],
+        "issue": 1537, "date": "2026-12-30", "hdate": "כ\"ב טבת ה'תשפ\"ז", "parsha": "שמות",
+        "kicker": "דבר מלכות · משיחת ש\"פ שמות תשמ\"ח",
+        "title": "הרמב\"ם, רבינו הזקן ותוכנה של פרשת שמות",
+        "by": "",
+        "dek": "",
+        "fix": [],
+    },
     {
         "slug": "hagvir-hagaon-vehachozer-r-pinchas-reizes",
         "pdf": "1537/1537 ALL LR.pdf", "pages": list(range(36, 44)), "clip": {43: (0, 575)},
@@ -47,11 +65,7 @@ ARTICLES = [
             "\"עמי במחיצתי אינך צריך לוולדות\"-": "\"עמי במחיצתי - אינך צריך לוולדות\"",
             "\"\"הפעלדמארשאל החסידי נפטר": "\"הפעלדמארשאל החסידי\" נפטר",
         },
-        "fix": [
-            ("'משה, נכדו אדמו\"ר ה'צמח צדק -", "משה, נכדו אדמו\"ר ה'צמח צדק' -"),
-            (")עניין טוב -", "עניין טוב) -"),
-            ("לתקע\"ב (מתוך קובץ כתב יד - ' 'ביכל -", "לתקע\"ב (מתוך קובץ כתב יד - 'ביכל' -"),
-        ],
+        "fix": [],
     },
     {
         "slug": "unexpected-surprise-printing-tanya-vancouver-island",
@@ -100,13 +114,14 @@ def body_of(a):
 def page(a, paras):
     url = "https://beismoshiach.org/he/articles/%s.html" % a["slug"]
     eyebrow = "%s · בית משיח · גיליון %s · פרשת %s · %s" % (a["kicker"], a["issue"], a["parsha"], a["hdate"])
-    desc = a["dek"] if len(a["dek"]) <= 160 else a["dek"][:160].rsplit(" ", 1)[0] + "…"
+    lead = a["dek"] or next((t for k, t in paras if k == "p"), "")
+    desc = lead if len(lead) <= 160 else lead[:160].rsplit(" ", 1)[0] + "…"
     ld = {"@context": "https://schema.org", "@type": "Article", "headline": a["title"], "inLanguage": "he",
           "datePublished": a["date"], "mainEntityOfPage": url,
           "publisher": {"@type": "Organization", "name": "Beis Moshiach", "url": "https://beismoshiach.org"}}
     if a["by"]:
         ld["author"] = {"@type": "Person", "name": a["by"]}
-    body = ['<p class="entry-pull">%s</p>' % esc(a["dek"])]
+    body = ['<p class="entry-pull">%s</p>' % esc(a["dek"])] if a["dek"] else []
     if a["by"]:
         body.append('<p class="he-by"><b>%s</b></p>' % esc(a["by"]))
     for k, t in paras:
