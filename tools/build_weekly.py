@@ -2028,6 +2028,7 @@ def _em(s):
 # 20 Teves feature above it.
 REEL = {
     "until": "2026-12-30",
+    "first": True,   # right under the 20 Teves feature, not below the lead
     "videos": [
         {"kicker": "20 Teves · The Rambam’s yahrzeit",
          "title": "Optimism Forged in Hardship",
@@ -2037,7 +2038,9 @@ REEL = {
     ],
     "more_kicker": "On the Rambam, from the archive",
     "more": ["the-rebbe-and-the-rambam", "the-rambam-moshiach",
-             "chitas-rambam-and-moshiach", "the-rambam-saved-the-day"],
+             "chitas-rambam-and-moshiach", "the-rambam-saved-the-day",
+             "when-i-resolved-to-learn-rambam-each-day-the-rebbe-turned-to",
+             "the-rambams-lineage-supports-this"],
 }
 _REEL_THANKSGIVING_5787 = {
     "videos": [
@@ -2090,7 +2093,9 @@ def reel_html():
     more = ('    <div class="reel-t"><p class="kick">%s</p><ul class="reel-more">%s</ul></div>\n'
             % (esc(REEL.get("more_kicker", "From the archive")), items)) if items else ""
     if more:
-        cols.append("minmax(13rem,%sfr)" % (".7" if len(figs) > 1 else "1.1"))
+        # One tall reel stands narrower, so the list beside it fills its height.
+        one_tall = len(figs) == 1 and " tall" in figs[0]
+        cols.append("minmax(13rem,%sfr)" % (".7" if len(figs) > 1 else "2" if one_tall else "1.1"))
     until = REEL.get("until")
     hide = ("  <script>(function(){var t=new Date(),d=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)"
             "+'-'+('0'+t.getDate()).slice(-2);var e=document.getElementById('reel');"
@@ -2543,12 +2548,13 @@ def render_landing(data):
     write_memorial_page()
     page = LANDING.replace("{{MEMORIAL}}", memorial_band()) \
                   .replace("{{FEATURE}}", feature_html()) \
-                  .replace("{{FIRST}}", feature_html(first=True)) \
+                  .replace("{{FIRST}}", feature_html(first=True)
+                           + (reel_html() if (REEL or {}).get("first") else "")) \
                   .replace("{{HASFIRST}}", " has-first" if feature_html(first=True) else "") \
                   .replace("{{NOLEAD}}", esc(" ".join(sorted(NOT_LEAD)))) \
                   .replace("{{LEADPIN}}", esc("|".join([LEAD_PIN["s"], LEAD_PIN["tag"], LEAD_PIN["from"],
                                                         LEAD_PIN["until"]]) if LEAD_PIN else "")) \
-                  .replace("{{REEL}}", reel_html()) \
+                  .replace("{{REEL}}", "" if (REEL or {}).get("first") else reel_html()) \
                   .replace("{{SUBMIT}}", submit_html()) \
                   .replace("{{NOW}}", now_html(fetch_now())) \
                   .replace("{{PINNED}}", esc(" ".join(sorted(pinned)))) \
