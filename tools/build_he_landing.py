@@ -411,6 +411,18 @@ def new_writing(skip=()):
                           "img": (TT + a["img"]) if a.get("img") else "", "k": "torah.today", "out": not local})
     except Exception as e:
         print("new writing: torah.today pieces not read (%s)" % e)
+    # This week's pieces from the Beis Moshiach issue (tools/build_raynitz_he.py,
+    # his word of 30 December 2026), while their day is still ahead.
+    try:
+        from build_raynitz_he import ARTICLES as RAYNITZ
+        for a in RAYNITZ:
+            if a["slug"] in skip or B.season_over(a["kicker"] + " " + a["title"] + " " + a["dek"]):
+                continue
+            if os.path.isfile(os.path.join(ART, a["slug"] + ".html")):
+                items.append({"t": a["title"], "d": a["date"], "x": a["dek"], "h": "articles/%s.html" % a["slug"],
+                              "img": "", "k": "בית משיח · גיליון %s" % a["issue"], "out": False})
+    except Exception as e:
+        print("new writing: Beis Moshiach issue pieces not read (%s)" % e)
     items.sort(key=lambda i: i["d"], reverse=True)
     old = (datetime.date.today() - datetime.timedelta(days=B.NOW_DAYS)).isoformat()
     if not items or items[0]["d"] < old:
