@@ -75,6 +75,46 @@ def dims(path):
         pass
     return None
 
+_INK = {}
+
+def ink(src):
+    """Attributes that let a drawing on light paper sit in the page's own
+    parchment rather than on a paler card of its own (30 December 2026, his
+    word on the 20 Teves drawing: "match to bg better"). The paper is read off
+    the picture's border; if it is light and nearly colourless, the picture is
+    brightened until the paper is white and multiplied onto the page, so the
+    paper takes the page's colour and the ink stays. Photographs, whose edges
+    are not blank paper, are left alone."""
+    if not src or "://" in src:
+        return ""
+    if src in _INK:
+        return _INK[src]
+    out = ""
+    try:
+        from PIL import Image
+        im = Image.open(os.path.join(ROOT, src.replace("/", os.sep))).convert("RGB")
+        im.thumbnail((200, 200))
+        w, h = im.size
+        b = max(2, w // 25)
+        px = [im.getpixel((x, y)) for x in range(w) for y in range(h)
+              if x < b or y < b or x >= w - b or y >= h - b]
+        px.sort(key=sum)
+        lo = px[len(px) // 10]                     # the darker edge of the border
+        med = px[len(px) // 2]
+        if min(lo) >= 200 and max(med) - min(med) <= 28:
+            f = min(1.25, 255.0 / max(1, min(med)))
+            out = "%.3f" % f
+    except Exception:
+        pass
+    _INK[src] = out
+    return out
+
+def ink_fig(src, cls=""):
+    """The figure's attributes, carrying the drawing's factor when it has one."""
+    f = ink(src)
+    c = (cls + " ink").strip() if f else cls
+    return (' class="%s"' % c if c else "") + (' style="--ink:%s"' % f if f else "")
+
 def strip(s):
     return html.unescape(re.sub(r"<[^>]+>", " ", s or "")).replace("\xa0", " ").strip()
 
@@ -2064,39 +2104,52 @@ def reel_more():
             out.append(a)
     return out
 
-def reel_html():
+def reel_parts():
+    """The video and its archive list as separate pieces, so the front page can
+    set them in different columns. None when there is no video, or its "until"
+    has passed at build time (the page also hides it on the reader's date)."""
     if not REEL:
-        return ""
+        return None
+    until = REEL.get("until")
+    if until and until < datetime.date.today().isoformat():
+        return None
     from urllib.parse import quote
     figs, cols = [], []
+    un = ' data-until="%s"' % esc(until) if until else ""
     for v in REEL.get("videos", []):
         w, h = v.get("ratio", (16, 9))
         src = ("https://www.facebook.com/plugins/video.php?href=%s&show_text=false&width=640"
                % quote(v["href"], safe=""))
         cols.append("%.4ffr" % (float(w) / h))
         figs.append(
-            '    <figure class="reel-f{tall}"><div class="reel-v" style="aspect-ratio:{w}/{h}">'
-            '<iframe src="{src}" title="{ti}" scrolling="no" '
+            '    <figure class="reel-f{tall}"{un}><div class="reel-v" style="aspect-ratio:{w}/{h}">'
+            '<iframe src="{src}" title="{ti}" scrolling="no" loading="lazy" '
             'allow="encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe></div>'
             '<figcaption><p class="kick">{k}</p><h2>{ti}</h2>'
             '<p class="meta"><a href="{hr}" target="_blank" rel="noopener">{by} · on Facebook</a></p>'
             '</figcaption></figure>\n'.format(
-                tall=" tall" if h > w else "", w=w, h=h, src=esc(src), ti=esc(v["title"]),
+                tall=" tall" if h > w else "", un=un, w=w, h=h, src=esc(src), ti=esc(v["title"]),
                 k=esc(v.get("kicker", "Video")), hr=esc(v["href"]), by=esc(v.get("by", ""))))
     if not figs:
-        return ""
+        return None
     items = "".join(
         '<li><a href="articles/%s.html">%s</a>%s</li>' % (
             a["s"], esc(a["t"]),
             '<span class="by">%s</span>' % esc(a["a"]) if a.get("a") else "")
         for a in reel_more())
-    more = ('    <div class="reel-t"><p class="kick">%s</p><ul class="reel-more">%s</ul></div>\n'
-            % (esc(REEL.get("more_kicker", "From the archive")), items)) if items else ""
+    more = ('    <div class="reel-t"%s><p class="kick">%s</p><ul class="reel-more">%s</ul></div>\n'
+            % (un, esc(REEL.get("more_kicker", "From the archive")), items)) if items else ""
+    return {"figs": figs, "cols": cols, "more": more, "until": until}
+
+def reel_html():
+    r = reel_parts()
+    if not r:
+        return ""
+    figs, cols, more, until = r["figs"], list(r["cols"]), r["more"], r["until"]
     if more:
         # One tall reel stands narrower, so the list beside it fills its height.
         one_tall = len(figs) == 1 and " tall" in figs[0]
         cols.append("minmax(13rem,%sfr)" % (".7" if len(figs) > 1 else "2" if one_tall else "1.1"))
-    until = REEL.get("until")
     hide = ("  <script>(function(){var t=new Date(),d=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)"
             "+'-'+('0'+t.getDate()).slice(-2);var e=document.getElementById('reel');"
             "if(e&&d>e.getAttribute('data-until'))e.style.display='none';})();</script>\n") if until else ""
@@ -2150,7 +2203,7 @@ def _firsts_html(items, first=True):
     for f in items:
         un = dated(f)
         off = "://" in f["href"]
-        fig = ('<figure><img src="%s" alt="" loading="eager" fetchpriority="high"></figure>' % esc(f["img"])
+        fig = ('<figure%s><img src="%s" alt="" loading="eager" fetchpriority="high"></figure>' % (ink_fig(f["img"]), esc(f["img"]))
                if f.get("img") else "")
         if not first:
             fig = fig.replace(' loading="eager" fetchpriority="high"', ' loading="lazy"')
@@ -2247,28 +2300,28 @@ def card_html(a, big=False, used=None):
         img = a.get("img") or FALLBACK_IMG
         used.add(img)
         return ('<a class="lead" href="articles/{s}.html">'
-                '<figure class="lead-shot"><img src="{img}" alt="" loading="eager" fetchpriority="high"></figure>'
+                '<figure{fa}><img src="{img}" alt="" loading="eager" fetchpriority="high"></figure>'
                 '<div class="lead-txt">{why}<h1>{t}</h1><p class="dek">{d}</p>{x}'
                 '<p class="meta">{m}</p></div></a>').format(
-            s=esc(a["s"]), img=esc(img), t=esc(a["t"]), d=re.sub(r" \*+ ", " · ", esc(a.get("d", ""))),
+            s=esc(a["s"]), img=esc(img), fa=ink_fig(img, "lead-shot"), t=esc(a["t"]), d=re.sub(r" \*+ ", " · ", esc(a.get("d", ""))),
             m=esc(meta), why=tag,
             x=('<p class="open">%s</p>' % esc(a["x"])) if a.get("x") else "")
     # a picture only if it is a real one, and only once per page
     if is_art(a) and a["img"] not in used:
         used.add(a["img"])
         return ('<a class="card" href="articles/{s}.html">'
-                '<figure><img src="{img}"{pc} alt="" loading="lazy"></figure>'
+                '<figure{fa}><img src="{img}"{pc} alt="" loading="lazy"></figure>'
                 '{why}<h3>{t}</h3>{b}<p class="meta">{m}</p></a>').format(
-            s=esc(a["s"]), img=esc(a["img"]), t=esc(a["t"]), m=esc(meta), why=tag,
+            s=esc(a["s"]), img=esc(a["img"]), fa=ink_fig(a["img"]), t=esc(a["t"]), m=esc(meta), why=tag,
             pc=portrait_class(a), b=blurb(a))
     # the writer's own byline portrait — the article's real picture, but only
     # one to a page
     if is_byline(a) and a["img"] not in used and not any("category-pics" in u for u in used):
         used.add(a["img"])
         return ('<a class="card" href="articles/{s}.html">'
-                '<figure><img src="{img}"{pc} alt="" loading="lazy"></figure>'
+                '<figure{fa}><img src="{img}"{pc} alt="" loading="lazy"></figure>'
                 '{why}<h3>{t}</h3>{b}<p class="meta">{m}</p></a>').format(
-            s=esc(a["s"]), img=esc(a["img"]), t=esc(a["t"]), m=esc(meta), why=tag,
+            s=esc(a["s"]), img=esc(a["img"]), fa=ink_fig(a["img"]), t=esc(a["t"]), m=esc(meta), why=tag,
             pc=portrait_class(a), b=blurb(a))
     # No department art here any more. It put a generic parsha, sichah or
     # editorial picture on an article it had nothing to do with: Noah's Ark
@@ -2377,6 +2430,39 @@ def spread(items, cap=2, key="a"):
         seen[k] = seen.get(k, 0) + 1
         out.append(a)
     return out
+
+def split_cards(cards):
+    """Pictured cards and type cards go in separate rows (30 December 2026, his
+    ask for a more organized landing): mixed in one grid, a short type card
+    beside a tall photo left every row ragged."""
+    pic = [c for c in cards if 'class="card txt"' not in c]
+    return pic, [c for c in cards if 'class="card txt"' in c]
+
+def row_html(id_, cards, compact=False):
+    """A row of pictured cards. The class n<count> sets how they share the
+    width (see .row.n* in the page style), so no row ends on an orphan.
+    compact: small pictures beside their words, three to a row (the archive)."""
+    return '<div class="row%s reveal n%d" id="%s"%s>%s</div>' % (
+        " compact" if compact else "", len(cards), id_, "" if cards else " hidden", "".join(cards))
+
+# The front page's columns on the reader's own date: a dated piece that has
+# passed hides itself, and the column it held takes the week's list (left) or
+# New writing (right) in its place, so no column is left standing empty.
+FRONT_JS = (
+    "<script>(function(){var t=new Date(),d=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)"
+    "+'-'+('0'+t.getDate()).slice(-2),F=document.querySelector('.front');if(!F)return;"
+    "F.querySelectorAll('[data-until]').forEach(function(e){if(d>e.getAttribute('data-until'))e.style.display='none';});"
+    "var vis=function(q){return [].some.call(F.querySelectorAll(q),function(e){return e.style.display!=='none';});},"
+    "L=F.querySelector('.rail-l'),R=F.querySelector('.rail-r');"
+    "if(!vis('.rail-l .feature,.rail-l .reel-t')){var c=document.getElementById('cardlist');if(c&&!L.contains(c))L.appendChild(c);}"
+    "if(!vis('.rail-r .reel-f')){var n=document.getElementById('nowbox');if(n&&!R.contains(n))R.appendChild(n);}"
+    "F.classList.toggle('no-l',!vis('.rail-l .feature,.rail-l .reel-t,.rail-l #cardlist:not([hidden])'));"
+    "F.classList.toggle('no-r',!vis('.rail-r .reel-f,.rail-r #nowbox:not(:empty)'));})();</script>\n")
+
+def list_html(id_, cards):
+    """The pieces without a picture of their own, as an even list of headings."""
+    return '<div class="list reveal" id="%s"%s>%s</div>' % (
+        id_, "" if cards else " hidden", "".join(cards))
 
 def render_landing(data):
     wk = week_for(data)
@@ -2546,24 +2632,43 @@ def render_landing(data):
 
     used = set()
     write_memorial_page()
+    lead_html = card_html(dress(lead), big=True, used=used)
+    cards_pic, cards_txt = split_cards([card_html(dress(a), used=used) for a in rest])
+    ever_pic, ever_txt = split_cards([card_html(dress(a), used=used) for a in ever])
+    # The front page (30 December 2026): the week's lead in the centre, the
+    # day's own pieces in the left column, the video or New writing in the
+    # right. With no dated piece, the left column takes the week's pieces that
+    # have no picture, and the right takes New writing.
+    firsts = feature_html(first=True)
+    rp = reel_parts() if (REEL or {}).get("first") else None
+    left_today = firsts + (rp["more"] if rp else "")
+    right_today = "".join(rp["figs"]) if rp else ""
+    cardlist = list_html("cardlist", cards_txt)
+    now = now_html(fetch_now())
+    nowbox = '<div id="nowbox">%s</div>' % now if now else '<div id="nowbox"></div>'
+    rail_l = left_today or (cardlist if cards_txt else "")
+    rail_r = right_today or (nowbox if now else "")
+    frontcls = ("" if rail_l else " no-l") + ("" if rail_r else " no-r")
     page = LANDING.replace("{{MEMORIAL}}", memorial_band()) \
                   .replace("{{FEATURE}}", feature_html()) \
-                  .replace("{{FIRST}}", feature_html(first=True)
-                           + (reel_html() if (REEL or {}).get("first") else "")) \
+                  .replace("{{RAIL_L}}", rail_l) \
+                  .replace("{{RAIL_R}}", rail_r) \
+                  .replace("{{FRONTCLS}}", frontcls) \
+                  .replace("{{FRONTJS}}", FRONT_JS) \
                   .replace("{{HASFIRST}}", " has-first" if feature_html(first=True) else "") \
                   .replace("{{NOLEAD}}", esc(" ".join(sorted(NOT_LEAD)))) \
                   .replace("{{LEADPIN}}", esc("|".join([LEAD_PIN["s"], LEAD_PIN["tag"], LEAD_PIN["from"],
                                                         LEAD_PIN["until"]]) if LEAD_PIN else "")) \
                   .replace("{{REEL}}", "" if (REEL or {}).get("first") else reel_html()) \
                   .replace("{{SUBMIT}}", submit_html()) \
-                  .replace("{{NOW}}", now_html(fetch_now())) \
+                  .replace("{{NOW}}", "" if rail_r == nowbox else nowbox) \
                   .replace("{{PINNED}}", esc(" ".join(sorted(pinned)))) \
                   .replace("{{SPOTLIGHT}}", spotlight_html()) \
                   .replace("{{SPLIT}}", " split" if spotlight_html() else "") \
                   .replace("{{KICKER}}", esc(kicker)) \
-                  .replace("{{LEAD}}", card_html(dress(lead), big=True, used=used)) \
-                  .replace("{{CARDS}}", "".join(card_html(dress(a), used=used) for a in rest)) \
-                  .replace("{{EVER}}", "".join(card_html(dress(a), used=used) for a in ever)) \
+                  .replace("{{LEAD}}", lead_html) \
+                  .replace("{{CARDS}}", row_html("cards", cards_pic) + ("" if rail_l == cardlist else cardlist)) \
+                  .replace("{{EVER}}", row_html("ever", ever_pic, compact=True) + list_html("everlist", ever_txt)) \
                   .replace("{{WEEK}}", esc("%s-%d|%s" % (wk["w"], half, ",".join(week_tags(wk)))))
     open(os.path.join(ROOT, "index.html"), "w", encoding="utf-8").write(page)
     print("index.html: lead '%s' + %d cards + %d evergreen (week %s)"
@@ -2633,10 +2738,182 @@ LANDING = r"""<!DOCTYPE html><html lang="en"><head>
         margin:0 0 1.1rem;max-width:48ch;border-left:2px solid var(--parchment-edge);
         padding-left:.9rem}
   .meta{font-family:var(--mono);font-size:.7rem;letter-spacing:.04em;color:var(--royal);margin:0}
-  .row{display:grid;align-items:start;grid-template-columns:repeat(3,1fr);gap:clamp(1rem,2.5vw,1.8rem);
-       padding-bottom:clamp(2rem,5vw,3.5rem)}
-  @media(max-width:900px){.row{grid-template-columns:repeat(2,1fr)}}
-  @media(max-width:560px){.row{grid-template-columns:1fr}}
+  /* Pictured cards on a twelve-column grid, shared out by how many there are
+     (row_html sets n<count>): three or six run in threes, four in fours, two
+     in halves, five as two over three, one beside its words. No orphan at the
+     end of a row, and every picture in a row the same height. */
+  .row{display:grid;align-items:start;grid-template-columns:repeat(12,minmax(0,1fr));
+       gap:clamp(1.2rem,2.5vw,1.8rem) clamp(1rem,2.5vw,1.8rem);padding-bottom:1.6rem}
+  .row>.card{grid-column:span 4}
+  .row.n2>.card,.row.n5>.card:nth-child(-n+2){grid-column:span 6}
+  .row.n4>.card{grid-column:span 3}
+  .row.n1>.card{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+       gap:clamp(1.2rem,3vw,2.4rem);align-items:center}
+  .row.n1>.card figure{margin:0}
+  .row[hidden],.list[hidden]{display:none}
+  @media(max-width:900px){.row>.card,.row.n4>.card,.row.n5>.card:nth-child(-n+2){grid-column:span 6}
+    .row.n3>.card:last-child,.row.n5>.card:last-child{grid-column:1/-1}}
+  @media(max-width:560px){.row>.card,.row.n4>.card,.row.n5>.card:nth-child(-n+2){grid-column:1/-1}
+    .row.n1>.card{grid-template-columns:1fr}}
+  /* The pieces without a picture of their own: an even list of headings under
+     the pictures, each on a hairline, rather than boxes of type in the grid. */
+  .list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:clamp(1rem,2.5vw,1.8rem);
+       padding-bottom:clamp(1.6rem,4vw,2.6rem)}
+  .row:not([hidden])+.list{margin-top:-.4rem}
+  .list .card.txt{display:block;padding:1rem 0 1.1rem;background:none;border:0;border-top:1px solid var(--rule);
+       border-radius:0;transform:none}
+  .list .card.txt:hover{transform:none}
+  .list .card.txt h3{font-size:1.12rem;margin-bottom:.35rem}
+  .list .card.txt .blurb{-webkit-line-clamp:3;line-clamp:3;font-size:.9rem;margin-bottom:.45rem}
+  @media(max-width:900px){.list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:560px){.list{grid-template-columns:1fr}}
+  /* THE FRONT PAGE (30 December 2026, his ask for a good-looking desktop
+     landing): three columns on hairline rules, as a magazine's front. The
+     week's lead in the centre, the day's own pieces left, the video or New
+     writing right; everything that matters this week inside the first screen. */
+  .wk.en{max-width:1320px}
+  .front{display:grid;grid-template-columns:17.5rem minmax(0,1fr) 16.5rem;align-items:start;
+       padding:1.6rem 0 1.9rem;border-bottom:1px solid var(--rule)}
+  .front>div{min-width:0}
+  .front .rail-l{padding-right:1.8rem;border-right:1px solid var(--rule)}
+  .front .front-c{padding:0 1.9rem}
+  .front .rail-r{padding-left:1.8rem;border-left:1px solid var(--rule)}
+  .front.no-l{grid-template-columns:minmax(0,1fr) 16.5rem}
+  .front.no-r{grid-template-columns:17.5rem minmax(0,1fr)}
+  .front.no-l.no-r{grid-template-columns:minmax(0,1fr)}
+  .front.no-l .rail-l,.front.no-r .rail-r{display:none}
+  .front.no-l .front-c{padding-left:0}
+  .front.no-r .front-c{padding-right:0}
+  .front .kick{margin:0 0 .75rem}
+  .wk .front .lead{display:block;padding:0;border:0}
+  .wk .front .lead-shot{margin:0 0 1.05rem}
+  .wk .front .lead h1{font-size:clamp(1.9rem,2.45vw,2.6rem);font-weight:900;line-height:1.02;margin:0 0 .7rem}
+  .wk .front .lead .dek{max-width:none;font-size:1.06rem;margin:0 0 .8rem}
+  .wk .front .lead .open{display:none}
+  .front.no-l.no-r .lead{display:grid;grid-template-columns:1.05fr .95fr;gap:2.4rem;align-items:center}
+  .front.no-l.no-r .lead-shot{margin:0}
+  /* left: his dated pieces, stacked, picture over words */
+  .rail-l .firsts,.rail-l .firsts.one{display:block;padding:0;border:0}
+  .rail-l .firsts .feature,.rail-l .firsts.one .feature{display:block;padding:0 0 1.2rem;margin:0 0 1.1rem;
+       border-bottom:1px solid var(--rule)}
+  .rail-l .firsts .feature figure{margin:0 0 .85rem}
+  .rail-l .firsts .feature h2{font-size:1.5rem;line-height:1.08}
+  .rail-l .firsts .feature .dek{font-size:.95rem;line-height:1.55;-webkit-line-clamp:4;line-clamp:4}
+  .rail-l .reel-more li:nth-child(n+5){display:none}
+  .rail-l .reel-more li:nth-child(4){border-bottom:0}
+  .rail-l .reel-more li{padding:.55rem 0}
+  .rail-l .reel-more a{font-size:1rem;line-height:1.25}
+  .rail-l .list{display:block;padding:0;margin:0}
+  .rail-l .list::before{content:"Also this week";display:block;font-family:var(--mono);font-size:.68rem;
+       letter-spacing:.1em;text-transform:uppercase;color:var(--royal);margin:0 0 .4rem}
+  .rail-l .list .card.txt{padding:.85rem 0}
+  .rail-l .list .card.txt:first-child{border-top:0;padding-top:.2rem}
+  .rail-l .list .card.txt h3{font-size:1.12rem}
+  .rail-l .list .card.txt:nth-child(n+4) .blurb{display:none}
+  /* right: the video, or New writing */
+  .reel-f{margin:0}
+  .reel-f .reel-v{position:relative;background:#0a0a0b;border-radius:3px;overflow:hidden}
+  .reel-f .reel-v iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .rail-r .reel-f .kick{margin:0 0 .55rem}
+  .rail-r .reel-f h2{font-family:var(--display);font-weight:700;font-size:1.3rem;line-height:1.12;
+       letter-spacing:-.01em;margin:.75rem 0 .35rem;color:var(--ink)}
+  .reel-f .meta a{color:inherit}
+  .rail-r .now{display:block;padding:0;margin:0;border:0}
+  .rail-r .now-lead{display:block}
+  .rail-r .now-lead figure{margin:0 0 .75rem}
+  .rail-r .now-lead h2{font-size:1.3rem;line-height:1.12}
+  .rail-r .now-open{font-size:.93rem;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;
+       line-clamp:5;overflow:hidden}
+  .rail-r .now-rest{margin-top:1rem}
+  .rail-r .now-rest a:first-child{border-top:1px solid var(--rule);padding-top:.7rem}
+  /* a drawing on paper takes the page's own parchment (ink() in the build) */
+  @media not (prefers-color-scheme:dark){
+    .wk figure.ink{background:var(--parchment);isolation:isolate}
+    figure.ink img{filter:brightness(var(--ink,1));mix-blend-mode:multiply}
+  }
+  /* section heads: the magazine's own, a heavy rule over a display line */
+  .kick.sec,.wk>#nowbox>.kick{font-family:var(--display);font-size:1.35rem;font-weight:700;letter-spacing:-.005em;
+       text-transform:none;color:var(--ink);margin:2.6rem 0 1.2rem;padding-top:.65rem;border-top:2px solid var(--ink)}
+  .kick.sec::after,.wk>#nowbox>.kick::after{display:none}
+  /* the archive: small pictures beside their words, three to a row */
+  .row.compact{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:1.5rem}
+  .row.compact>.card{grid-column:auto;display:grid;grid-template-columns:8.5rem minmax(0,1fr);
+       column-gap:1rem;align-content:start}
+  .row.compact>.card>*{grid-column:2}
+  .row.compact>.card>figure{grid-column:1;grid-row:1/span 5;margin:0;align-self:start;background:none}
+  .row.compact .card h3{font-size:1.05rem}
+  .row.compact .card .blurb{-webkit-line-clamp:2;line-clamp:2;font-size:.86rem}
+  .row.compact .card .why{margin-bottom:.35rem}
+  /* between a laptop and a phone: the right column goes under the other two */
+  @media(max-width:1180px){
+    .front,.front.no-l{grid-template-columns:15rem minmax(0,1fr)}
+    .front.no-l{grid-template-columns:minmax(0,1fr)}
+    .front .front-c{padding-right:0}
+    .front .rail-r{grid-column:1/-1;border-left:0;padding:1.4rem 0 0;margin-top:1.5rem;border-top:1px solid var(--rule)}
+    .rail-r .reel-f{display:grid;grid-template-columns:12rem minmax(0,1fr);gap:1.4rem;align-items:start}
+    .rail-r .now{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:1.8rem}
+    .rail-r .now-lead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.4rem}
+    .rail-r .now-rest{margin-top:0}
+    .row.compact{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media(max-width:820px){
+    .front,.front.no-l,.front.no-r{grid-template-columns:minmax(0,1fr)}
+    .front .front-c{order:-1;padding:0}
+    .front .rail-l{border-right:0;padding:1.4rem 0 0;margin-top:1.5rem;border-top:1px solid var(--rule)}
+    .rail-r .reel-f{grid-template-columns:9rem minmax(0,1fr)}
+    .rail-r .now,.rail-r .now-lead{grid-template-columns:1fr}
+    .row.compact{grid-template-columns:1fr}
+  }
+  /* THE PHONE (30 December 2026): the week's lead stays large; everything
+     after it reads as a news app's rows, a small picture beside its heading,
+     so the page is a scan rather than a long scroll of full-width cards. */
+  @media(max-width:560px){
+    .front{padding:1rem 0 1.3rem}
+    .front .rail-l,.front .rail-r{margin-top:1.2rem;padding-top:1.1rem}
+    .wk .front .lead h1{font-size:1.75rem}
+    .wk .front .lead .dek{font-size:1rem;display:-webkit-box;-webkit-box-orient:vertical;
+         -webkit-line-clamp:4;line-clamp:4;overflow:hidden}
+    .kick.sec,.wk>#nowbox>.kick{font-size:1.2rem;margin:1.9rem 0 .8rem}
+    /* a picture beside its words, everywhere below the lead */
+    .row,.row.compact{grid-template-columns:minmax(0,1fr);row-gap:0;padding-bottom:.4rem}
+    .row>.card,.row.n1>.card,.row.compact>.card,.row.n5>.card:nth-child(-n+2){grid-column:1/-1;display:grid;
+         grid-template-columns:7rem minmax(0,1fr);column-gap:.9rem;align-items:start;align-content:start;
+         padding:.85rem 0;border-top:1px solid var(--rule)}
+    .row>.card:first-child{border-top:0;padding-top:.1rem}
+    .row>.card>*{grid-column:2}
+    .row>.card>figure{grid-column:1;grid-row:1/span 5;margin:0;align-self:start;background:none}
+    .row .card h3,.row.compact .card h3{font-size:1.02rem;line-height:1.25;margin:0 0 .3rem}
+    .row .card .blurb{display:none}
+    .row .card .why{margin-bottom:.3rem}
+    .list{padding-bottom:1rem}
+    .list .card.txt{padding:.8rem 0}
+    .list .card.txt h3{font-size:1.05rem}
+    .list .card.txt .blurb{-webkit-line-clamp:2;line-clamp:2}
+    /* the day's pieces and the video, the same way */
+    .rail-l .firsts .feature,.rail-l .firsts.one .feature{display:grid;grid-template-columns:7rem minmax(0,1fr);
+         gap:.9rem;align-items:start}
+    .rail-l .firsts .feature figure{margin:0}
+    .rail-l .firsts .feature h2{font-size:1.15rem}
+    .rail-l .firsts .feature .dek{-webkit-line-clamp:3;line-clamp:3;font-size:.9rem}
+    .rail-r .reel-f{grid-template-columns:7rem minmax(0,1fr);gap:.9rem}
+    .rail-r .reel-f h2{font-size:1.1rem;margin-top:.2rem}
+    .rail-r .now-lead,.wk>#nowbox .now-lead{display:grid;grid-template-columns:7rem minmax(0,1fr);gap:.9rem}
+    .rail-r .now-lead h2,.wk>#nowbox .now-lead h2{font-size:1.1rem}
+    .now-lead img{max-height:none}
+    .now-open{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;font-size:.9rem}
+    .subwrap{margin-top:1.6rem}
+    .wk .now-lead,.wk .rail-r .now-lead{grid-template-columns:7rem minmax(0,1fr)}
+  }
+  /* New writing: picture beside its words, the other posts beside that. */
+  .now{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+  .now-lead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.4rem;align-items:start}
+  .now-lead figure{margin:0;background:none}
+  /* Never larger than the file and never cropped: a 370px newsletter portrait
+     was being stretched across the column and cut to a pixelated close-up of
+     the Rebbe's face (30 December 2026). */
+  .now-lead img{width:auto;max-width:100%;height:auto;max-height:18rem;object-fit:contain}
+  @media(max-width:760px){.now-lead{grid-template-columns:1fr}.now{grid-template-columns:minmax(0,1fr);gap:1rem}}
+  .subwrap{margin:2.2rem 0 0}
   .card{display:block;color:inherit}
   .card figure{margin:0 0 .8rem;overflow:hidden;border-radius:3px;background:var(--parchment-deep)}
   .card img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;
@@ -2717,7 +2994,7 @@ LANDING = r"""<!DOCTYPE html><html lang="en"><head>
         color:var(--ink);font-size:1.12rem;line-height:1.55}
   @media(max-width:900px){.firsts:not(.one):has(.vort){grid-template-columns:1fr}}
   @media(max-width:900px){.firsts{grid-template-columns:1fr}}
-  @media(max-width:560px){.firsts .feature{grid-template-columns:6.5rem minmax(0,1fr)}}
+  @media(max-width:560px){.firsts .feature,.firsts.one .feature{grid-template-columns:6.5rem minmax(0,1fr)}}
   .wk.has-first .top .kick{margin-top:1.4rem}
   .wk.has-first .lead{align-items:start}
   .firsts.below{margin:0 0 .4rem;padding-top:1.2rem}
@@ -2805,25 +3082,28 @@ LANDING = r"""<!DOCTYPE html><html lang="en"><head>
   <nav><a href="/topics">Topics</a><a href="/parsha">Parsha</a><a href="/collections">Collections</a><a href="/science/">Convergence</a>
     <a href="/archives">Archives</a><a href="/search">Search</a><a class="langsw" href="/he/">עברית</a></nav>
 </div></header>
-<main class="wk{{HASFIRST}}" data-week="{{WEEK}}" data-pinned="{{PINNED}}" data-nolead="{{NOLEAD}}" data-leadpin="{{LEADPIN}}">
+<main class="wk en{{HASFIRST}}" data-week="{{WEEK}}" data-pinned="{{PINNED}}" data-nolead="{{NOLEAD}}" data-leadpin="{{LEADPIN}}">
 {{MEMORIAL}}
-{{FIRST}}  <div class="top{{SPLIT}}"><div class="top-a">
-  <p class="kick" id="kick">This week · {{KICKER}}</p>
-  <div id="lead">{{LEAD}}</div>
-  </div>{{SPOTLIGHT}}</div>
-{{SUBMIT}}
+  <section class="front{{FRONTCLS}}">
+  <div class="rail-l">{{RAIL_L}}</div>
+  <div class="front-c"><p class="kick" id="kick">This week · {{KICKER}}</p>
+  <div id="lead">{{LEAD}}</div></div>
+  <div class="rail-r">{{RAIL_R}}</div>
+  </section>
+{{FRONTJS}}{{SPOTLIGHT}}
 {{REEL}}{{FEATURE}}
+  <p class="kick sec">More for this week</p>
+  {{CARDS}}
 {{NOW}}
-  <p class="kick">More for this week</p>
-  <div class="row reveal" id="cards">{{CARDS}}</div>
-  <p class="kick" id="weekpoll-kick">The week&rsquo;s question</p>
+  <p class="kick sec" id="weekpoll-kick">The week&rsquo;s question</p>
   <!-- Filled by assets/poll.js from /api/poll. Both this and the kicker above
        remove themselves on any week the editor has not set a question, so the
        page never announces an absence. Written by admin-poll.html. -->
   <section id="weekpoll" class="reveal" aria-label="The week&rsquo;s question" hidden></section>
-  <p class="kick">From the archive</p>
-  <div class="row reveal" id="ever">{{EVER}}</div>
-  <p class="kick">Ways in</p>
+  <p class="kick sec">From the archive</p>
+  {{EVER}}
+{{SUBMIT}}
+  <p class="kick sec">Ways in</p>
   <nav class="ways reveal">
     <a href="/collections">Collections</a><a href="/archives">The archive · 3,541 articles</a>
     <a href="/topics">Topics</a><a href="/parsha">By parsha</a><a href="/search">Search</a>
@@ -2981,7 +3261,14 @@ LANDING = r"""<!DOCTYPE html><html lang="en"><head>
       '<div class="lead-txt">'+chip(L)+'<h1>'+esc(L.t)+'</h1><p class="dek">'+sep(esc(L.d||''))+'</p>'+
       (L.x?'<p class="open">'+esc(L.x)+'</p>':'')+
       '<p class="meta">'+esc(meta(L))+'</p></div></a>';
-    document.getElementById('cards').innerHTML=arts.slice(1,7).map(card).join('');
+    /* pictured cards in the row, type cards in the list under it: the
+       builder's split_cards */
+    var cs=arts.slice(1,7).map(card),
+        pics=cs.filter(function(c){return c.indexOf('class="card txt"')<0;}),
+        txts=cs.filter(function(c){return c.indexOf('class="card txt"')>=0;}),
+        row=document.getElementById('cards'),lst=document.getElementById('cardlist');
+    row.innerHTML=pics.join(''); row.className='row reveal n'+pics.length; row.hidden=!pics.length;
+    if(lst){lst.innerHTML=txts.join(''); lst.hidden=!txts.length;}
     main.dataset.week=slot;
   }).catch(function(){/* the rendered week stands */});
 })();

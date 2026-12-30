@@ -62,10 +62,182 @@
         margin:0 0 1.1rem;max-width:48ch;border-left:2px solid var(--parchment-edge);
         padding-left:.9rem}
   .meta{font-family:var(--mono);font-size:.7rem;letter-spacing:.04em;color:var(--royal);margin:0}
-  .row{display:grid;align-items:start;grid-template-columns:repeat(3,1fr);gap:clamp(1rem,2.5vw,1.8rem);
-       padding-bottom:clamp(2rem,5vw,3.5rem)}
-  @media(max-width:900px){.row{grid-template-columns:repeat(2,1fr)}}
-  @media(max-width:560px){.row{grid-template-columns:1fr}}
+  /* Pictured cards on a twelve-column grid, shared out by how many there are
+     (row_html sets n<count>): three or six run in threes, four in fours, two
+     in halves, five as two over three, one beside its words. No orphan at the
+     end of a row, and every picture in a row the same height. */
+  .row{display:grid;align-items:start;grid-template-columns:repeat(12,minmax(0,1fr));
+       gap:clamp(1.2rem,2.5vw,1.8rem) clamp(1rem,2.5vw,1.8rem);padding-bottom:1.6rem}
+  .row>.card{grid-column:span 4}
+  .row.n2>.card,.row.n5>.card:nth-child(-n+2){grid-column:span 6}
+  .row.n4>.card{grid-column:span 3}
+  .row.n1>.card{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+       gap:clamp(1.2rem,3vw,2.4rem);align-items:center}
+  .row.n1>.card figure{margin:0}
+  .row[hidden],.list[hidden]{display:none}
+  @media(max-width:900px){.row>.card,.row.n4>.card,.row.n5>.card:nth-child(-n+2){grid-column:span 6}
+    .row.n3>.card:last-child,.row.n5>.card:last-child{grid-column:1/-1}}
+  @media(max-width:560px){.row>.card,.row.n4>.card,.row.n5>.card:nth-child(-n+2){grid-column:1/-1}
+    .row.n1>.card{grid-template-columns:1fr}}
+  /* The pieces without a picture of their own: an even list of headings under
+     the pictures, each on a hairline, rather than boxes of type in the grid. */
+  .list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:clamp(1rem,2.5vw,1.8rem);
+       padding-bottom:clamp(1.6rem,4vw,2.6rem)}
+  .row:not([hidden])+.list{margin-top:-.4rem}
+  .list .card.txt{display:block;padding:1rem 0 1.1rem;background:none;border:0;border-top:1px solid var(--rule);
+       border-radius:0;transform:none}
+  .list .card.txt:hover{transform:none}
+  .list .card.txt h3{font-size:1.12rem;margin-bottom:.35rem}
+  .list .card.txt .blurb{-webkit-line-clamp:3;line-clamp:3;font-size:.9rem;margin-bottom:.45rem}
+  @media(max-width:900px){.list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:560px){.list{grid-template-columns:1fr}}
+  /* THE FRONT PAGE (30 December 2026, his ask for a good-looking desktop
+     landing): three columns on hairline rules, as a magazine's front. The
+     week's lead in the centre, the day's own pieces left, the video or New
+     writing right; everything that matters this week inside the first screen. */
+  .wk.en{max-width:1320px}
+  .front{display:grid;grid-template-columns:17.5rem minmax(0,1fr) 16.5rem;align-items:start;
+       padding:1.6rem 0 1.9rem;border-bottom:1px solid var(--rule)}
+  .front>div{min-width:0}
+  .front .rail-l{padding-right:1.8rem;border-right:1px solid var(--rule)}
+  .front .front-c{padding:0 1.9rem}
+  .front .rail-r{padding-left:1.8rem;border-left:1px solid var(--rule)}
+  .front.no-l{grid-template-columns:minmax(0,1fr) 16.5rem}
+  .front.no-r{grid-template-columns:17.5rem minmax(0,1fr)}
+  .front.no-l.no-r{grid-template-columns:minmax(0,1fr)}
+  .front.no-l .rail-l,.front.no-r .rail-r{display:none}
+  .front.no-l .front-c{padding-left:0}
+  .front.no-r .front-c{padding-right:0}
+  .front .kick{margin:0 0 .75rem}
+  .wk .front .lead{display:block;padding:0;border:0}
+  .wk .front .lead-shot{margin:0 0 1.05rem}
+  .wk .front .lead h1{font-size:clamp(1.9rem,2.45vw,2.6rem);font-weight:900;line-height:1.02;margin:0 0 .7rem}
+  .wk .front .lead .dek{max-width:none;font-size:1.06rem;margin:0 0 .8rem}
+  .wk .front .lead .open{display:none}
+  .front.no-l.no-r .lead{display:grid;grid-template-columns:1.05fr .95fr;gap:2.4rem;align-items:center}
+  .front.no-l.no-r .lead-shot{margin:0}
+  /* left: his dated pieces, stacked, picture over words */
+  .rail-l .firsts,.rail-l .firsts.one{display:block;padding:0;border:0}
+  .rail-l .firsts .feature,.rail-l .firsts.one .feature{display:block;padding:0 0 1.2rem;margin:0 0 1.1rem;
+       border-bottom:1px solid var(--rule)}
+  .rail-l .firsts .feature figure{margin:0 0 .85rem}
+  .rail-l .firsts .feature h2{font-size:1.5rem;line-height:1.08}
+  .rail-l .firsts .feature .dek{font-size:.95rem;line-height:1.55;-webkit-line-clamp:4;line-clamp:4}
+  .rail-l .reel-more li:nth-child(n+5){display:none}
+  .rail-l .reel-more li:nth-child(4){border-bottom:0}
+  .rail-l .reel-more li{padding:.55rem 0}
+  .rail-l .reel-more a{font-size:1rem;line-height:1.25}
+  .rail-l .list{display:block;padding:0;margin:0}
+  .rail-l .list::before{content:"Also this week";display:block;font-family:var(--mono);font-size:.68rem;
+       letter-spacing:.1em;text-transform:uppercase;color:var(--royal);margin:0 0 .4rem}
+  .rail-l .list .card.txt{padding:.85rem 0}
+  .rail-l .list .card.txt:first-child{border-top:0;padding-top:.2rem}
+  .rail-l .list .card.txt h3{font-size:1.12rem}
+  .rail-l .list .card.txt:nth-child(n+4) .blurb{display:none}
+  /* right: the video, or New writing */
+  .reel-f{margin:0}
+  .reel-f .reel-v{position:relative;background:#0a0a0b;border-radius:3px;overflow:hidden}
+  .reel-f .reel-v iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .rail-r .reel-f .kick{margin:0 0 .55rem}
+  .rail-r .reel-f h2{font-family:var(--display);font-weight:700;font-size:1.3rem;line-height:1.12;
+       letter-spacing:-.01em;margin:.75rem 0 .35rem;color:var(--ink)}
+  .reel-f .meta a{color:inherit}
+  .rail-r .now{display:block;padding:0;margin:0;border:0}
+  .rail-r .now-lead{display:block}
+  .rail-r .now-lead figure{margin:0 0 .75rem}
+  .rail-r .now-lead h2{font-size:1.3rem;line-height:1.12}
+  .rail-r .now-open{font-size:.93rem;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;
+       line-clamp:5;overflow:hidden}
+  .rail-r .now-rest{margin-top:1rem}
+  .rail-r .now-rest a:first-child{border-top:1px solid var(--rule);padding-top:.7rem}
+  /* a drawing on paper takes the page's own parchment (ink() in the build) */
+  @media not (prefers-color-scheme:dark){
+    .wk figure.ink{background:var(--parchment);isolation:isolate}
+    figure.ink img{filter:brightness(var(--ink,1));mix-blend-mode:multiply}
+  }
+  /* section heads: the magazine's own, a heavy rule over a display line */
+  .kick.sec,.wk>#nowbox>.kick{font-family:var(--display);font-size:1.35rem;font-weight:700;letter-spacing:-.005em;
+       text-transform:none;color:var(--ink);margin:2.6rem 0 1.2rem;padding-top:.65rem;border-top:2px solid var(--ink)}
+  .kick.sec::after,.wk>#nowbox>.kick::after{display:none}
+  /* the archive: small pictures beside their words, three to a row */
+  .row.compact{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:1.5rem}
+  .row.compact>.card{grid-column:auto;display:grid;grid-template-columns:8.5rem minmax(0,1fr);
+       column-gap:1rem;align-content:start}
+  .row.compact>.card>*{grid-column:2}
+  .row.compact>.card>figure{grid-column:1;grid-row:1/span 5;margin:0;align-self:start;background:none}
+  .row.compact .card h3{font-size:1.05rem}
+  .row.compact .card .blurb{-webkit-line-clamp:2;line-clamp:2;font-size:.86rem}
+  .row.compact .card .why{margin-bottom:.35rem}
+  /* between a laptop and a phone: the right column goes under the other two */
+  @media(max-width:1180px){
+    .front,.front.no-l{grid-template-columns:15rem minmax(0,1fr)}
+    .front.no-l{grid-template-columns:minmax(0,1fr)}
+    .front .front-c{padding-right:0}
+    .front .rail-r{grid-column:1/-1;border-left:0;padding:1.4rem 0 0;margin-top:1.5rem;border-top:1px solid var(--rule)}
+    .rail-r .reel-f{display:grid;grid-template-columns:12rem minmax(0,1fr);gap:1.4rem;align-items:start}
+    .rail-r .now{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:1.8rem}
+    .rail-r .now-lead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.4rem}
+    .rail-r .now-rest{margin-top:0}
+    .row.compact{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media(max-width:820px){
+    .front,.front.no-l,.front.no-r{grid-template-columns:minmax(0,1fr)}
+    .front .front-c{order:-1;padding:0}
+    .front .rail-l{border-right:0;padding:1.4rem 0 0;margin-top:1.5rem;border-top:1px solid var(--rule)}
+    .rail-r .reel-f{grid-template-columns:9rem minmax(0,1fr)}
+    .rail-r .now,.rail-r .now-lead{grid-template-columns:1fr}
+    .row.compact{grid-template-columns:1fr}
+  }
+  /* THE PHONE (30 December 2026): the week's lead stays large; everything
+     after it reads as a news app's rows, a small picture beside its heading,
+     so the page is a scan rather than a long scroll of full-width cards. */
+  @media(max-width:560px){
+    .front{padding:1rem 0 1.3rem}
+    .front .rail-l,.front .rail-r{margin-top:1.2rem;padding-top:1.1rem}
+    .wk .front .lead h1{font-size:1.75rem}
+    .wk .front .lead .dek{font-size:1rem;display:-webkit-box;-webkit-box-orient:vertical;
+         -webkit-line-clamp:4;line-clamp:4;overflow:hidden}
+    .kick.sec,.wk>#nowbox>.kick{font-size:1.2rem;margin:1.9rem 0 .8rem}
+    /* a picture beside its words, everywhere below the lead */
+    .row,.row.compact{grid-template-columns:minmax(0,1fr);row-gap:0;padding-bottom:.4rem}
+    .row>.card,.row.n1>.card,.row.compact>.card,.row.n5>.card:nth-child(-n+2){grid-column:1/-1;display:grid;
+         grid-template-columns:7rem minmax(0,1fr);column-gap:.9rem;align-items:start;align-content:start;
+         padding:.85rem 0;border-top:1px solid var(--rule)}
+    .row>.card:first-child{border-top:0;padding-top:.1rem}
+    .row>.card>*{grid-column:2}
+    .row>.card>figure{grid-column:1;grid-row:1/span 5;margin:0;align-self:start;background:none}
+    .row .card h3,.row.compact .card h3{font-size:1.02rem;line-height:1.25;margin:0 0 .3rem}
+    .row .card .blurb{display:none}
+    .row .card .why{margin-bottom:.3rem}
+    .list{padding-bottom:1rem}
+    .list .card.txt{padding:.8rem 0}
+    .list .card.txt h3{font-size:1.05rem}
+    .list .card.txt .blurb{-webkit-line-clamp:2;line-clamp:2}
+    /* the day's pieces and the video, the same way */
+    .rail-l .firsts .feature,.rail-l .firsts.one .feature{display:grid;grid-template-columns:7rem minmax(0,1fr);
+         gap:.9rem;align-items:start}
+    .rail-l .firsts .feature figure{margin:0}
+    .rail-l .firsts .feature h2{font-size:1.15rem}
+    .rail-l .firsts .feature .dek{-webkit-line-clamp:3;line-clamp:3;font-size:.9rem}
+    .rail-r .reel-f{grid-template-columns:7rem minmax(0,1fr);gap:.9rem}
+    .rail-r .reel-f h2{font-size:1.1rem;margin-top:.2rem}
+    .rail-r .now-lead,.wk>#nowbox .now-lead{display:grid;grid-template-columns:7rem minmax(0,1fr);gap:.9rem}
+    .rail-r .now-lead h2,.wk>#nowbox .now-lead h2{font-size:1.1rem}
+    .now-lead img{max-height:none}
+    .now-open{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;font-size:.9rem}
+    .subwrap{margin-top:1.6rem}
+    .wk .now-lead,.wk .rail-r .now-lead{grid-template-columns:7rem minmax(0,1fr)}
+  }
+  /* New writing: picture beside its words, the other posts beside that. */
+  .now{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+  .now-lead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.4rem;align-items:start}
+  .now-lead figure{margin:0;background:none}
+  /* Never larger than the file and never cropped: a 370px newsletter portrait
+     was being stretched across the column and cut to a pixelated close-up of
+     the Rebbe's face (30 December 2026). */
+  .now-lead img{width:auto;max-width:100%;height:auto;max-height:18rem;object-fit:contain}
+  @media(max-width:760px){.now-lead{grid-template-columns:1fr}.now{grid-template-columns:minmax(0,1fr);gap:1rem}}
+  .subwrap{margin:2.2rem 0 0}
   .card{display:block;color:inherit}
   .card figure{margin:0 0 .8rem;overflow:hidden;border-radius:3px;background:var(--parchment-deep)}
   .card img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;
@@ -146,7 +318,7 @@
         color:var(--ink);font-size:1.12rem;line-height:1.55}
   @media(max-width:900px){.firsts:not(.one):has(.vort){grid-template-columns:1fr}}
   @media(max-width:900px){.firsts{grid-template-columns:1fr}}
-  @media(max-width:560px){.firsts .feature{grid-template-columns:6.5rem minmax(0,1fr)}}
+  @media(max-width:560px){.firsts .feature,.firsts.one .feature{grid-template-columns:6.5rem minmax(0,1fr)}}
   .wk.has-first .top .kick{margin-top:1.4rem}
   .wk.has-first .lead{align-items:start}
   .firsts.below{margin:0 0 .4rem;padding-top:1.2rem}
@@ -234,35 +406,36 @@
   <nav><a href="/topics">Topics</a><a href="/parsha">Parsha</a><a href="/collections">Collections</a><a href="/science/">Convergence</a>
     <a href="/archives">Archives</a><a href="/search">Search</a><a class="langsw" href="/he/">עברית</a></nav>
 </div></header>
-<main class="wk has-first" data-week="2027-01-02-1|shmos,24-teives" data-pinned="chitas-rambam-and-moshiach moshiach-for-the-child-in-you the-rambam-moshiach the-rambam-saved-the-day the-rambams-lineage-supports-this the-rebbe-and-the-rambam when-i-resolved-to-learn-rambam-each-day-the-rebbe-turned-to" data-nolead="the-musical-chavrusa-session-at-five-in-the-morning" data-leadpin="">
+<main class="wk en has-first" data-week="2027-01-02-1|shmos,24-teives" data-pinned="chitas-rambam-and-moshiach moshiach-for-the-child-in-you the-rambam-moshiach the-rambam-saved-the-day the-rambams-lineage-supports-this the-rebbe-and-the-rambam when-i-resolved-to-learn-rambam-each-day-the-rebbe-turned-to" data-nolead="the-musical-chavrusa-session-at-five-in-the-morning" data-leadpin="">
 
-  <div class="firsts reveal one"><a class="feature first" href="articles/moshiach-for-the-child-in-you.html" data-from="2026-12-29" data-until="2026-12-30"><figure><img src="storage/art/articles/moshiach-for-the-child-in-you.jpg" alt="" loading="eager" fetchpriority="high"></figure><div class="feat-txt"><span class="why">20 Teves · The Rambam’s yahrzeit</span><h2>Moshiach for the Child in You</h2><p class="dek">The Rambam closes his code of law with the days of Moshiach, when “delicacies [will be] commonly available, like dust.” In his address of Shabbos Parshas Truma 5741, the Rebbe explains that the Rambam “means to explain the concept of Moshiach even to the likes of children.”</p><p class="meta">Beis Moshiach #1153 · D’var Malchus · Translated by Rabbi Boruch Merkur</p></div></a></div>
+  <section class="front">
+  <div class="rail-l">  <div class="firsts reveal one"><a class="feature first" href="articles/moshiach-for-the-child-in-you.html" data-from="2026-12-29" data-until="2026-12-30"><figure class="ink" style="--ink:1.186"><img src="storage/art/articles/moshiach-for-the-child-in-you.jpg" alt="" loading="eager" fetchpriority="high"></figure><div class="feat-txt"><span class="why">20 Teves · The Rambam’s yahrzeit</span><h2>Moshiach for the Child in You</h2><p class="dek">The Rambam closes his code of law with the days of Moshiach, when “delicacies [will be] commonly available, like dust.” In his address of Shabbos Parshas Truma 5741, the Rebbe explains that the Rambam “means to explain the concept of Moshiach even to the likes of children.”</p><p class="meta">Beis Moshiach #1153 · D’var Malchus · Translated by Rabbi Boruch Merkur</p></div></a></div>
   <script>(function(){var t=new Date(),d=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2);var on=function(e){return e.style.display!=='none';};document.querySelectorAll('.firsts .feature').forEach(function(e){var u=e.getAttribute('data-until'),f=e.getAttribute('data-from');e.style.display=((u&&d>u)||(f&&d<f))?'none':'';});document.querySelectorAll('.firsts').forEach(function(w){var n=[].filter.call(w.querySelectorAll('.feature'),on).length;w.classList.toggle('one',n<2);w.style.display=n?'':'none';});var m=document.querySelector('main.wk');if(m)m.classList.toggle('has-first',[].some.call(document.querySelectorAll('.feature.first'),on));})();</script>
-  <section class="reel" id="reel" data-until="2026-12-30" style="--cols:0.5625fr minmax(13rem,2fr)">
-    <figure class="reel-f tall"><div class="reel-v" style="aspect-ratio:9/16"><iframe src="https://www.facebook.com/plugins/video.php?href=https%3A%2F%2Fwww.facebook.com%2Freel%2F4568242803413905&amp;show_text=false&amp;width=640" title="Optimism Forged in Hardship" scrolling="no" allow="encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe></div><figcaption><p class="kick">20 Teves · The Rambam’s yahrzeit</p><h2>Optimism Forged in Hardship</h2><p class="meta"><a href="https://www.facebook.com/reel/4568242803413905" target="_blank" rel="noopener">Jewish Educational Media · on Facebook</a></p></figcaption></figure>
-    <div class="reel-t"><p class="kick">On the Rambam, from the archive</p><ul class="reel-more"><li><a href="articles/the-rebbe-and-the-rambam.html">The Rebbe and the Rambam</a><span class="by">Beis Moshiach (staff)</span></li><li><a href="articles/the-rambam-moshiach.html">The Rambam &amp; Moshiach</a><span class="by">Beis Moshiach (staff)</span></li><li><a href="articles/chitas-rambam-and-moshiach.html">Chitas, Rambam, and Moshiach</a><span class="by">Rena</span></li><li><a href="articles/the-rambam-saved-the-day.html">The Rambam Saved the Day</a><span class="by">Beis Moshiach (staff)</span></li><li><a href="articles/when-i-resolved-to-learn-rambam-each-day-the-rebbe-turned-to.html">“When I Resolved to Learn Rambam Each Day, the Rebbe Turned to Me…”</a><span class="by">Nosson Avrohom</span></li><li><a href="articles/the-rambams-lineage-supports-this.html">“The Rambam’s Lineage Supports This…”</a><span class="by">The Rebbe</span></li></ul></div>
+    <div class="reel-t" data-until="2026-12-30"><p class="kick">On the Rambam, from the archive</p><ul class="reel-more"><li><a href="articles/the-rebbe-and-the-rambam.html">The Rebbe and the Rambam</a><span class="by">Beis Moshiach (staff)</span></li><li><a href="articles/the-rambam-moshiach.html">The Rambam &amp; Moshiach</a><span class="by">Beis Moshiach (staff)</span></li><li><a href="articles/chitas-rambam-and-moshiach.html">Chitas, Rambam, and Moshiach</a><span class="by">Rena</span></li><li><a href="articles/the-rambam-saved-the-day.html">The Rambam Saved the Day</a><span class="by">Beis Moshiach (staff)</span></li><li><a href="articles/when-i-resolved-to-learn-rambam-each-day-the-rebbe-turned-to.html">“When I Resolved to Learn Rambam Each Day, the Rebbe Turned to Me…”</a><span class="by">Nosson Avrohom</span></li><li><a href="articles/the-rambams-lineage-supports-this.html">“The Rambam’s Lineage Supports This…”</a><span class="by">The Rebbe</span></li></ul></div>
+</div>
+  <div class="front-c"><p class="kick" id="kick">This week · Parshas Shemos · Shabbos 23 Teves 5787</p>
+  <div id="lead"><a class="lead" href="articles/i-will-make-the-world-great-again.html"><figure class="lead-shot"><img src="storage/art/articles/i-will-make-the-world-great-again.jpg" alt="" loading="eager" fetchpriority="high"></figure><div class="lead-txt"><span class="why">Parshas Shemos</span><h1>(I Will) Make the World Great Again</h1><p class="dek">In our Parsha (Shmos), the Torah tells us (2:23): “Now it came to pass in those many days that the king of Egypt died, and the children of Israel sighed from the labor, and they cried out, and their cry ascended to G-d from the labor.”</p><p class="meta">Rabbi Sholom Ber Avtzon · Ha’yom Yom &amp; Moshiach · #1053</p></div></a></div></div>
+  <div class="rail-r">    <figure class="reel-f tall" data-until="2026-12-30"><div class="reel-v" style="aspect-ratio:9/16"><iframe src="https://www.facebook.com/plugins/video.php?href=https%3A%2F%2Fwww.facebook.com%2Freel%2F4568242803413905&amp;show_text=false&amp;width=640" title="Optimism Forged in Hardship" scrolling="no" loading="lazy" allow="encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe></div><figcaption><p class="kick">20 Teves · The Rambam’s yahrzeit</p><h2>Optimism Forged in Hardship</h2><p class="meta"><a href="https://www.facebook.com/reel/4568242803413905" target="_blank" rel="noopener">Jewish Educational Media · on Facebook</a></p></figcaption></figure>
+</div>
   </section>
-  <script>(function(){var t=new Date(),d=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2);var e=document.getElementById('reel');if(e&&d>e.getAttribute('data-until'))e.style.display='none';})();</script>
-  <div class="top"><div class="top-a">
-  <p class="kick" id="kick">This week · Parshas Shemos · Shabbos 23 Teves 5787</p>
-  <div id="lead"><a class="lead" href="articles/i-will-make-the-world-great-again.html"><figure class="lead-shot"><img src="storage/art/articles/i-will-make-the-world-great-again.jpg" alt="" loading="eager" fetchpriority="high"></figure><div class="lead-txt"><span class="why">Parshas Shemos</span><h1>(I Will) Make the World Great Again</h1><p class="dek">In our Parsha (Shmos), the Torah tells us (2:23): “Now it came to pass in those many days that the king of Egypt died, and the children of Israel sighed from the labor, and they cried out, and their cry ascended to G-d from the labor.”</p><p class="meta">Rabbi Sholom Ber Avtzon · Ha’yom Yom &amp; Moshiach · #1053</p></div></a></div>
-  </div></div>
-<div class="subwrap"><a class="subcall" href="/submit.html"><span class="sc-k">Readers</span><span class="sc-t">Have a story or an article for Beis Moshiach? Send it to the editors.</span><span class="sc-b">Send it to us</span></a></div><script>(function(){var t=new Date(),d=t.getFullYear()+"-"+("0"+(t.getMonth()+1)).slice(-2)+"-"+("0"+t.getDate()).slice(-2);[].forEach.call(document.querySelectorAll(".subcall"),function(a){var u=a.getAttribute("data-until"),f=a.getAttribute("data-after");if((u&&d>u)||(f&&d<=f))a.remove();});})();</script>
+<script>(function(){var t=new Date(),d=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2),F=document.querySelector('.front');if(!F)return;F.querySelectorAll('[data-until]').forEach(function(e){if(d>e.getAttribute('data-until'))e.style.display='none';});var vis=function(q){return [].some.call(F.querySelectorAll(q),function(e){return e.style.display!=='none';});},L=F.querySelector('.rail-l'),R=F.querySelector('.rail-r');if(!vis('.rail-l .feature,.rail-l .reel-t')){var c=document.getElementById('cardlist');if(c&&!L.contains(c))L.appendChild(c);}if(!vis('.rail-r .reel-f')){var n=document.getElementById('nowbox');if(n&&!R.contains(n))R.appendChild(n);}F.classList.toggle('no-l',!vis('.rail-l .feature,.rail-l .reel-t,.rail-l #cardlist:not([hidden])'));F.classList.toggle('no-r',!vis('.rail-r .reel-f,.rail-r #nowbox:not(:empty)'));})();</script>
 
 
+  <p class="kick sec">More for this week</p>
+  <div class="row reveal n4" id="cards"><a class="card" href="articles/political-unity-or-uniformity.html"><figure><img src="storage/art/articles/political-unity-or-uniformity.jpg" alt="" loading="lazy"></figure><span class="why">Shleimus HaAretz</span><h3>Political Unity or Uniformity?</h3><p class="blurb">While it’s been good to hear all the talk about uniting the religious and right-wing parties, this unity must be real, disqualifying no one and opening the door to everyone. Only this type of unity will send a clear message to the public at-large, enabling a united list of candidates to garner a con</p><p class="meta">Sholom Ber Crombie · Crossroads · #854</p></a><a class="card" href="articles/wait-but-act.html"><figure><img src="storage/category-pics/GreenbergParshaThoughtBW.jpg" class="port" alt="" loading="lazy"></figure><span class="why">Parshas Shemos</span><h3>Wait, but Act</h3><p class="blurb">Moshe, the liberator of the Jewish nation from Egyptian bondage, was in mortal danger from the time he was born. Pharaoh ordered the Egyptians to throw all newborn males into the Nile. When Moshe was born, his parents hid him for three months and then placed him in a basket to float to hoped-for safety on the Nile River.</p><p class="meta">Rabbi Greenberg · Parsha Thought · #1053</p></a><a class="card" href="articles/hunker-down.html"><figure><img src="storage/art/articles/hunker-down.jpg" alt="" loading="lazy"></figure><span class="why">Editorial</span><h3>Hunker Down</h3><p class="blurb">Is the concept of Armageddon, mass destruction, consistent with Torah? Should I take out a mortgage on an underground bunker? · “G-d’s compassion extends to all His works,” to all His creations! Why, in a world of revealed good and G-dliness, would there be any room for suffering and annihilation?</p><p class="meta">Rabbi Boruch Merkur · Editorial</p></a><a class="card" href="articles/daze-of-exile-days-of-moshiach.html"><figure><img src="storage/art/articles/daze-of-exile-days-of-moshiach.jpg" alt="" loading="lazy"></figure><span class="why">Parshas Shemos</span><h3>Daze of Exile, Days of Moshiach</h3><p class="blurb">The exodus contains a secret of how we can break free from everything that holds us down or limits us in any way - something that is possible even now, before there’s a throne in Jerusalem.</p><p class="meta">Rabbi Boruch Merkur · Moshiach &amp; Geula</p></a></div><div class="list reveal" id="cardlist"><a class="card txt" href="articles/chaf-daled-teives-and-moshiach.html"><span class="why">24 Teves</span><h3>Chaf-Daled Teives and Moshiach</h3><p class="blurb">This Friday is 24 Teives, the Yahrtzait of the Alter Rebbe. The Alter Rebbe in Igeres HaKodesh (Ch. 28) writes that “all the effort of man which his soul toiled during his lifetime is above in a hidden and concealed state.</p><p class="meta">Rabbi Sholom Ber Avtzon · Moshiach &amp; Geula · #908</p></a><a class="card txt" href="articles/give-credit-where-credit-is-due-1.html"><span class="why">Parshas Shemos</span><h3>Give Credit Where Credit Is Due</h3><p class="blurb">Moshe killed an Egyptian taskmaster, fled the wrath of Pharaoh and ended up in Midyan, where he saved the daughters of Yisro from some shepherds who harassed them.</p><p class="meta">Rabbi Greenberg · Parsha Thought · #1002</p></a></div>
+<div id="nowbox">
   <p class="kick">New writing</p>
-  <section class="now reveal" aria-label="New writing"><a class="now-lead" href="https://www.moshiach101.info/2026/12/happy-new-year.html" target="_blank" rel="noopener"><figure><img src="https://thetreeoflifebooks.com/assets/newsletter/issue-34-vayechi.jpg" alt="" loading="lazy"></figure><div class="now-txt"><h2>HAPPY NEW YEAR?</h2><p class="now-open">The nations may not make a new religion or a festival of their own, the Rambam rules. Yet the Talmud traces the first of January back to Adam, who marked these days for the sake of Heaven.</p><p class="now-when">25 December 2026 &middot; Moshiach 101</p></div></a><div class="now-rest"><a href="https://www.moshiach101.info/2026/12/seven-months-to-tisha-bav.html" target="_blank" rel="noopener"><span class="nr-t">SEVEN MONTHS TO TISHA B’AV</span><span class="nr-w">21 December 2026</span></a><a href="https://www.moshiach101.info/2026/12/without-asking-permission.html" target="_blank" rel="noopener"><span class="nr-t">WITHOUT ASKING PERMISSION</span><span class="nr-w">18 December 2026</span></a><a href="https://www.moshiach101.info/2026/11/not-since-first-beis-hamikdash.html" target="_blank" rel="noopener"><span class="nr-t">NOT SINCE THE FIRST BEIS HAMIKDASH</span><span class="nr-w">20 November 2026</span></a></div></section>
-
-  <p class="kick">More for this week</p>
-  <div class="row reveal" id="cards"><a class="card txt" href="articles/chaf-daled-teives-and-moshiach.html"><span class="why">24 Teves</span><h3>Chaf-Daled Teives and Moshiach</h3><p class="blurb">This Friday is 24 Teives, the Yahrtzait of the Alter Rebbe. The Alter Rebbe in Igeres HaKodesh (Ch. 28) writes that “all the effort of man which his soul toiled during his lifetime is above in a hidden and concealed state.</p><p class="meta">Rabbi Sholom Ber Avtzon · Moshiach &amp; Geula · #908</p></a><a class="card" href="articles/political-unity-or-uniformity.html"><figure><img src="storage/art/articles/political-unity-or-uniformity.jpg" alt="" loading="lazy"></figure><span class="why">Shleimus HaAretz</span><h3>Political Unity or Uniformity?</h3><p class="blurb">While it’s been good to hear all the talk about uniting the religious and right-wing parties, this unity must be real, disqualifying no one and opening the door to everyone. Only this type of unity will send a clear message to the public at-large, enabling a united list of candidates to garner a con</p><p class="meta">Sholom Ber Crombie · Crossroads · #854</p></a><a class="card" href="articles/wait-but-act.html"><figure><img src="storage/category-pics/GreenbergParshaThoughtBW.jpg" class="port" alt="" loading="lazy"></figure><span class="why">Parshas Shemos</span><h3>Wait, but Act</h3><p class="blurb">Moshe, the liberator of the Jewish nation from Egyptian bondage, was in mortal danger from the time he was born. Pharaoh ordered the Egyptians to throw all newborn males into the Nile. When Moshe was born, his parents hid him for three months and then placed him in a basket to float to hoped-for safety on the Nile River.</p><p class="meta">Rabbi Greenberg · Parsha Thought · #1053</p></a><a class="card txt" href="articles/give-credit-where-credit-is-due-1.html"><span class="why">Parshas Shemos</span><h3>Give Credit Where Credit Is Due</h3><p class="blurb">Moshe killed an Egyptian taskmaster, fled the wrath of Pharaoh and ended up in Midyan, where he saved the daughters of Yisro from some shepherds who harassed them.</p><p class="meta">Rabbi Greenberg · Parsha Thought · #1002</p></a><a class="card" href="articles/hunker-down.html"><figure><img src="storage/art/articles/hunker-down.jpg" alt="" loading="lazy"></figure><span class="why">Editorial</span><h3>Hunker Down</h3><p class="blurb">Is the concept of Armageddon, mass destruction, consistent with Torah? Should I take out a mortgage on an underground bunker? · “G-d’s compassion extends to all His works,” to all His creations! Why, in a world of revealed good and G-dliness, would there be any room for suffering and annihilation?</p><p class="meta">Rabbi Boruch Merkur · Editorial</p></a><a class="card" href="articles/daze-of-exile-days-of-moshiach.html"><figure><img src="storage/art/articles/daze-of-exile-days-of-moshiach.jpg" alt="" loading="lazy"></figure><span class="why">Parshas Shemos</span><h3>Daze of Exile, Days of Moshiach</h3><p class="blurb">The exodus contains a secret of how we can break free from everything that holds us down or limits us in any way - something that is possible even now, before there’s a throne in Jerusalem.</p><p class="meta">Rabbi Boruch Merkur · Moshiach &amp; Geula</p></a></div>
-  <p class="kick" id="weekpoll-kick">The week&rsquo;s question</p>
+  <section class="now reveal" aria-label="New writing"><a class="now-lead" href="https://www.moshiach101.info/2026/12/what-is-moshiach-messiah-in-judaism.html" target="_blank" rel="noopener"><figure><img src="https://art--moshiach101.netlify.app/art/isaiah-wall-un.jpg" alt="" loading="lazy"></figure><div class="now-txt"><h2>What Is Moshiach? The Messiah in Judaism</h2><p class="now-open">Everyone wants the wars to end, and in every generation there have been wars. Across the street from the United Nations in New York, the wish is carved in a stone wall: “They shall beat…</p><p class="now-when">30 December 2026 &middot; Moshiach 101</p></div></a><div class="now-rest"><a href="https://www.moshiach101.info/2026/12/happy-new-year.html" target="_blank" rel="noopener"><span class="nr-t">HAPPY NEW YEAR?</span><span class="nr-w">25 December 2026</span></a><a href="https://www.moshiach101.info/2026/12/seven-months-to-tisha-bav.html" target="_blank" rel="noopener"><span class="nr-t">SEVEN MONTHS TO TISHA B’AV</span><span class="nr-w">21 December 2026</span></a><a href="https://www.moshiach101.info/2026/12/without-asking-permission.html" target="_blank" rel="noopener"><span class="nr-t">WITHOUT ASKING PERMISSION</span><span class="nr-w">18 December 2026</span></a></div></section>
+</div>
+  <p class="kick sec" id="weekpoll-kick">The week&rsquo;s question</p>
   <!-- Filled by assets/poll.js from /api/poll. Both this and the kicker above
        remove themselves on any week the editor has not set a question, so the
        page never announces an absence. Written by admin-poll.html. -->
   <section id="weekpoll" class="reveal" aria-label="The week&rsquo;s question" hidden></section>
-  <p class="kick">From the archive</p>
-  <div class="row reveal" id="ever"><a class="card" href="articles/evacuate-settlements-in-honor-of-shabbos.html"><figure><img src="storage/art/articles/evacuate-settlements-in-honor-of-shabbos.jpg" alt="" loading="lazy"></figure><span class="why plain">Crossroads</span><h3>Why Does the Rebbe Oppose Autonomy?</h3><p class="blurb">“If they have to evacuate an outpost, they shouldn’t do it on Shabbos,” said Jewish Home chairman Naftali Bennett. In other words, he essentially has no problem with the fact that they’re destroying other Jewish homes, just as long as they don’t do any work on Shabbos. These politicians have totally</p><p class="meta">Sholom Ber Crombie · Crossroads · #864</p></a><a class="card" href="articles/how-is-the-rebbe-nassi-hador-if-not-accepted-by-all-as-nassi.html"><figure><img src="storage/images7/not accepted by all as Nassi.png" alt="" loading="lazy"></figure><span class="why plain">Stump the Rabbi</span><h3>How is the Rebbe “Nassi Hador” if not accepted by all as Nassi?</h3><p class="blurb">In the famous ma’amar of Ve’ata Tetzave 5741, the Rebbe explains that there are generally two types of leaders of the generation.</p><p class="meta">Beis Moshiach (staff) · Stump the Rabbi · #1181</p></a><a class="card" href="articles/how-deadly-cruise-missiles-became-the-lifesaving-cyberknife.html"><figure><img src="storage/art/articles/how-deadly-cruise-missiles-became-the-lifesaving-cyberknife.jpg" alt="" loading="lazy"></figure><span class="why plain">Moshiach &amp; Science</span><h3>How Deadly Cruise Missiles Became the Lifesaving “CyberKnife”</h3><p class="blurb">Radiation and radioactive materials have been used in medical procedures for decades. Especially in the case of a brain tumor, radiation has the obvious advantage of eliminating the need to open the patient’s skull to operate on his brain —if it would work.</p><p class="meta">Prof. Shimon Silman · Moshiach &amp; Science · #1181</p></a><a class="card" href="articles/hiskashrus-as-an-educational-tool.html"><figure><img src="storage/art/articles/hiskashrus-as-an-educational-tool.jpg" alt="" loading="lazy"></figure><span class="why plain">Hiskashrus</span><h3>Hiskashrus as an Educational Tool</h3><p class="blurb">One of the special things about the Ohr Menachem school for girls in Tzfas is how they are taught to connect to the Rebbe through writing to him via the Igros Kodesh. This starts with the principal, Mrs.</p><p class="meta">Nosson Avrohom · Hiskashrus · #1009</p></a><a class="card" href="articles/the-teachers-teacher.html"><figure><img src="storage/images2/993/993 THE TEACHERS TEACHER.jpg" class="port" alt="" loading="lazy"></figure><span class="why plain">Profile</span><h3>The Teachers Teacher</h3><p class="blurb">Rabbi Naftali Roth is a well-known figure in Chabad in Eretz Yisroel, known by young and old and people of all backgrounds. For many years now, he has emceed major Chabad events with sensitivity and warmth.</p><p class="meta">Menachem Ziegelboim · Profile · #993</p></a><a class="card" href="articles/location-location-location.html"><figure><img src="storage/images7/1175 Location Location Location.png" alt="" loading="lazy"></figure><span class="why plain">Feature</span><h3>Location, Location, Location...</h3><p class="blurb">The chosenness of the Beis Hamikdash and other central themes in the Rebbe Melech HaMoshiach’s commentaries on Hilchos Beis HaBechirah.</p><p class="meta">Beis Moshiach (staff) · Feature · #1175</p></a></div>
-  <p class="kick">Ways in</p>
+  <p class="kick sec">From the archive</p>
+  <div class="row compact reveal n6" id="ever"><a class="card" href="articles/evacuate-settlements-in-honor-of-shabbos.html"><figure><img src="storage/art/articles/evacuate-settlements-in-honor-of-shabbos.jpg" alt="" loading="lazy"></figure><span class="why plain">Crossroads</span><h3>Why Does the Rebbe Oppose Autonomy?</h3><p class="blurb">“If they have to evacuate an outpost, they shouldn’t do it on Shabbos,” said Jewish Home chairman Naftali Bennett. In other words, he essentially has no problem with the fact that they’re destroying other Jewish homes, just as long as they don’t do any work on Shabbos. These politicians have totally</p><p class="meta">Sholom Ber Crombie · Crossroads · #864</p></a><a class="card" href="articles/how-is-the-rebbe-nassi-hador-if-not-accepted-by-all-as-nassi.html"><figure><img src="storage/images7/not accepted by all as Nassi.png" alt="" loading="lazy"></figure><span class="why plain">Stump the Rabbi</span><h3>How is the Rebbe “Nassi Hador” if not accepted by all as Nassi?</h3><p class="blurb">In the famous ma’amar of Ve’ata Tetzave 5741, the Rebbe explains that there are generally two types of leaders of the generation.</p><p class="meta">Beis Moshiach (staff) · Stump the Rabbi · #1181</p></a><a class="card" href="articles/how-deadly-cruise-missiles-became-the-lifesaving-cyberknife.html"><figure><img src="storage/art/articles/how-deadly-cruise-missiles-became-the-lifesaving-cyberknife.jpg" alt="" loading="lazy"></figure><span class="why plain">Moshiach &amp; Science</span><h3>How Deadly Cruise Missiles Became the Lifesaving “CyberKnife”</h3><p class="blurb">Radiation and radioactive materials have been used in medical procedures for decades. Especially in the case of a brain tumor, radiation has the obvious advantage of eliminating the need to open the patient’s skull to operate on his brain —if it would work.</p><p class="meta">Prof. Shimon Silman · Moshiach &amp; Science · #1181</p></a><a class="card" href="articles/hiskashrus-as-an-educational-tool.html"><figure><img src="storage/art/articles/hiskashrus-as-an-educational-tool.jpg" alt="" loading="lazy"></figure><span class="why plain">Hiskashrus</span><h3>Hiskashrus as an Educational Tool</h3><p class="blurb">One of the special things about the Ohr Menachem school for girls in Tzfas is how they are taught to connect to the Rebbe through writing to him via the Igros Kodesh. This starts with the principal, Mrs.</p><p class="meta">Nosson Avrohom · Hiskashrus · #1009</p></a><a class="card" href="articles/the-teachers-teacher.html"><figure><img src="storage/images2/993/993 THE TEACHERS TEACHER.jpg" class="port" alt="" loading="lazy"></figure><span class="why plain">Profile</span><h3>The Teachers Teacher</h3><p class="blurb">Rabbi Naftali Roth is a well-known figure in Chabad in Eretz Yisroel, known by young and old and people of all backgrounds. For many years now, he has emceed major Chabad events with sensitivity and warmth.</p><p class="meta">Menachem Ziegelboim · Profile · #993</p></a><a class="card" href="articles/location-location-location.html"><figure><img src="storage/images7/1175 Location Location Location.png" alt="" loading="lazy"></figure><span class="why plain">Feature</span><h3>Location, Location, Location...</h3><p class="blurb">The chosenness of the Beis Hamikdash and other central themes in the Rebbe Melech HaMoshiach’s commentaries on Hilchos Beis HaBechirah.</p><p class="meta">Beis Moshiach (staff) · Feature · #1175</p></a></div><div class="list reveal" id="everlist" hidden></div>
+<div class="subwrap"><a class="subcall" href="/submit.html"><span class="sc-k">Readers</span><span class="sc-t">Have a story or an article for Beis Moshiach? Send it to the editors.</span><span class="sc-b">Send it to us</span></a></div><script>(function(){var t=new Date(),d=t.getFullYear()+"-"+("0"+(t.getMonth()+1)).slice(-2)+"-"+("0"+t.getDate()).slice(-2);[].forEach.call(document.querySelectorAll(".subcall"),function(a){var u=a.getAttribute("data-until"),f=a.getAttribute("data-after");if((u&&d>u)||(f&&d<=f))a.remove();});})();</script>
+  <p class="kick sec">Ways in</p>
   <nav class="ways reveal">
     <a href="/collections">Collections</a><a href="/archives">The archive · 3,541 articles</a>
     <a href="/topics">Topics</a><a href="/parsha">By parsha</a><a href="/search">Search</a>
@@ -420,7 +593,14 @@
       '<div class="lead-txt">'+chip(L)+'<h1>'+esc(L.t)+'</h1><p class="dek">'+sep(esc(L.d||''))+'</p>'+
       (L.x?'<p class="open">'+esc(L.x)+'</p>':'')+
       '<p class="meta">'+esc(meta(L))+'</p></div></a>';
-    document.getElementById('cards').innerHTML=arts.slice(1,7).map(card).join('');
+    /* pictured cards in the row, type cards in the list under it: the
+       builder's split_cards */
+    var cs=arts.slice(1,7).map(card),
+        pics=cs.filter(function(c){return c.indexOf('class="card txt"')<0;}),
+        txts=cs.filter(function(c){return c.indexOf('class="card txt"')>=0;}),
+        row=document.getElementById('cards'),lst=document.getElementById('cardlist');
+    row.innerHTML=pics.join(''); row.className='row reveal n'+pics.length; row.hidden=!pics.length;
+    if(lst){lst.innerHTML=txts.join(''); lst.hidden=!txts.length;}
     main.dataset.week=slot;
   }).catch(function(){/* the rendered week stands */});
 })();
