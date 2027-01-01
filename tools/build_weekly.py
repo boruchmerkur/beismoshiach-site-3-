@@ -1083,6 +1083,10 @@ def _fetch_posts(timeout=20):
         print("moshiach101: nothing cached either, band omitted")
     return posts
 
+# No press photo goes on this site (the takedowns of December 2026), a public-domain one included.
+# A piece whose picture is one runs as type; the same file name comes in with the Blogger post.
+NO_PRESS_PICS = ("issue-35-shmos",)
+
 def now_html(posts):
     """Lead piece with its picture and opening, the rest as titles beside it."""
     if not posts:
@@ -1102,7 +1106,7 @@ def now_html(posts):
         '<p class="now-when">{d} &middot; {src}</p></div></a>'
     ).format(
         h=esc(a["h"]), t=esc(a["t"]), src=esc(a.get("src") or "Moshiach 101"),
-        fig=('<figure><img src="%s" alt="" loading="lazy"></figure>' % esc(a["img"])) if a["img"] else "",
+        fig=('<figure><img src="%s" alt="" loading="lazy"></figure>' % esc(a["img"])) if a["img"] and not any(x in a["img"] for x in NO_PRESS_PICS) else "",
         x=('<p class="now-open">%s</p>' % esc(a["x"])) if a["x"] else "",
         d=esc(when(a["d"])))
     rest = "".join(
@@ -2907,6 +2911,7 @@ LANDING = r"""<!DOCTYPE html><html lang="en"><head>
   /* New writing: picture beside its words, the other posts beside that. */
   .now{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
   .now-lead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.4rem;align-items:start}
+  .now-lead:not(:has(figure)){display:block!important}   /* no picture: the words take the whole width */
   .now-lead figure{margin:0;background:none}
   /* Never larger than the file and never cropped: a 370px newsletter portrait
      was being stretched across the column and cut to a pixelated close-up of

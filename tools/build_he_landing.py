@@ -30,7 +30,7 @@ PARSHA = {
     "Bereishis": "בראשית", "Noach": "נח", "Lech Lecha": "לך לך", "Vayeira": "וירא",
     "Chayei Sarah": "חיי שרה", "Toldos": "תולדות", "Vayeitzei": "ויצא", "Vayishlach": "וישלח",
     "Vayeishev": "וישב", "Mikeitz": "מקץ", "Vayigash": "ויגש", "Vayechi": "ויחי",
-    "Shemos": "שמות", "Va'eira": "וארא", "Bo": "בא", "Beshalach": "בשלח", "Yisro": "יתרו",
+    "Shemos": "שמות", "Shmos": "שמות", "Va'eira": "וארא", "Bo": "בא", "Beshalach": "בשלח", "Yisro": "יתרו",
     "Mishpatim": "משפטים", "Terumah": "תרומה", "Tetzaveh": "תצוה", "Ki Sisa": "כי תשא",
     "Vayakhel": "ויקהל", "Pekudei": "פקודי", "Vayikra": "ויקרא", "Tzav": "צו",
     "Shemini": "שמיני", "Tazria": "תזריע", "Metzora": "מצורע", "Acharei Mos": "אחרי מות",
@@ -402,6 +402,8 @@ def new_writing(skip=()):
         for a in arts:
             if not a.get("titleHe") or a.get("date", "") > today or B.season_over(a["titleHe"] + " " + (a.get("dekHe") or "")):
                 continue
+            if any(i["t"] == a["titleHe"] for i in items):
+                continue               # the same piece, already here as the newsletter issue
             slug = re.sub(r"^\d{4}-\d\d-\d\d-", "", a["id"])
             if slug in skip:
                 continue
@@ -428,7 +430,11 @@ def new_writing(skip=()):
     if not items or items[0]["d"] < old:
         print("new writing: nothing current in Hebrew, the band is off until the next issue")
         return ""
-    lead = next((i for i in items if i["img"]), items[0])
+    press = any(x in items[0]["img"] for x in B.NO_PRESS_PICS)   # the newest piece leads, as type, when its picture is a press photo
+    for i in items:
+        if any(x in i["img"] for x in B.NO_PRESS_PICS):
+            i["img"] = ""
+    lead = items[0] if press else next((i for i in items if i["img"]), items[0])
     rest = [i for i in items if i is not lead][:3]
 
     def tgt(i):
